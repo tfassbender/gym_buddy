@@ -12,40 +12,44 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 
 ## 1. Goals and scope
 
-- Run a full workout from the watch: current exercise, sets, reps, weight, rest timer, next machine.
-- Set up plans, machines and settings comfortably on the phone.
+- Run a full workout from the watch: current exercise, sets, reps, weight, rest timer, next exercise.
+- Set up plans, exercises and settings comfortably on the phone.
 - Start and run a workout on the phone or the watch. When both are connected, every action is mirrored live on the other device.
 - Work completely offline. Each device can run a workout alone; they catch up when the connection is back.
 - Develop for local testing first. Play Store release is optional and comes last.
 
 ## 2. Phone app features
 
-### Machines / exercises
+### Exercises
 - 🟢 Pick from a predefined list (Laufband, Beinpresse, Brustpresse, …) or enter free text.
 - 🟢 Exercise types with matching fields:
   - **Strength:** sets, reps, weight
-  - **Cardio:** duration, speed, incline, distance, plus free text
+  - **Cardio:** duration, speed, incline, distance; free text (e.g. program) in the exercise note
   - **Timed:** duration per set (e.g. plank)
-- 🟢 Machine settings as free key/value pairs (seat height, back rest, …).
-- 🟢 Weight step per machine (configurable, default 2.5 kg).
-- 🔵 Info text per machine, shown when selected.
-- 🔵 Machine number or location in the gym, if the studio labels machines.
-- ⚪ Photo per machine (own photo; FitX images only in the personal build, see §7).
+- 🟢 Exercise settings as free key/value pairs (seat height, back rest, …).
+- 🟢 Weight step per exercise (configurable, default 2.5 kg).
+- 🔵 Info text per exercise, shown when selected.
+- 🔵 Machine number or location in the gym, if the studio labels its machines.
+- ⚪ Photo per exercise (own photo; FitX images only in the personal build, see §7).
 
 ### Plans
 - 🟢 Multiple plans (e.g. plan A / plan B), each an ordered list of exercises.
 - 🟢 Targets are always defined **per set**: each set has its own weight and reps (or duration). This covers warm-up and drop sets. Sets can be added and removed per exercise.
-- 🟢 Machine settings per exercise.
+- 🟢 Settings per exercise in a plan (copied from the exercise's defaults).
 - 🟢 Rest between sets (configurable, with a default).
 - 🟢 Rest between exercises (configurable, with a default, can be switched off).
+- 🟢 Rest values per plan, with an optional override per exercise.
 - 🟢 Quick access to raise weight and change reps per set (+/- buttons). This must be one or two taps.
-- 🔵 Note per exercise.
+- 🟢 Note per exercise (also used for cardio programs, e.g. "Hill, level 8").
 
 ### Workouts and history
 - 🟢 Start, pause and end a workout on the phone; track total duration. Works with or without the watch.
+- 🟢 Free workout: start without a plan and add exercises as you go.
+- 🟢 Add and remove sets, and add exercises, during a running workout.
+- 🟢 Workouts that were not ended are ended automatically after 3 hours without input.
 - 🟢 Live mirroring: a workout started on the phone appears on the watch (and the other way round); every action on one device shows up on the other while they are connected.
 - 🟢 Session log stored separately from the plan (what was actually done).
-- 🟢 At the end: "Apply changes to plan?" per changed exercise and set (to be tested).
+- 🟢 "Save to plan?": after each exercise with changes (weight, reps, sets), ask whether the plan should use them next time (yes / no). A setting can answer this automatically (always / never). Undecided exercises are shown at the end of the workout.
 - 🟢 Workout history.
 - 🔵 Show last time's results next to today's targets.
 - 🔵 Workout summary: duration, total volume, personal records, average heart rate.
@@ -60,11 +64,12 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 
 ## 3. Watch app features
 
-- 🟢 Current exercise: machine, set x of y, reps, weight, settings.
-- 🟢 Change reps and weight with +/- buttons (using the machine's weight step).
+- 🟢 Current exercise: name, set x of y, reps, weight, settings.
+- 🟢 Change reps and weight with +/- buttons (using the exercise's weight step).
 - 🟢 Finish set → rest timer starts automatically, with "+30 s" and "skip".
 - 🟢 Vibration when the rest ends, plus a short warning vibration before (default 10 s).
-- 🟢 After the last set: show the next machine ("next: Beinpresse"). Skip or reorder if a machine is taken.
+- 🟢 After an exercise with changes: "Save to plan?" with yes / no (unless the setting answers it).
+- 🟢 After the last set: show the next exercise ("next: Beinpresse"). Skip or reorder if its machine is taken.
 - 🟢 Pause and end the workout.
 - 🟢 Mirrors a workout started on the phone, live while connected.
 - 🟢 Works without the phone: starts workouts from the last synced plans and syncs results back later.
@@ -84,11 +89,12 @@ All values are configurable; these are the defaults.
 | Setting | Default |
 |---|---|
 | Units | kg only (no lbs support) |
-| Weight step per machine | 2.5 kg |
+| Weight step per exercise | 2.5 kg |
 | Default sets × reps | 3 × 12 |
 | Rest between sets | 90 s |
 | Rest between exercises | 120 s (can be switched off) |
 | Warning vibration before rest ends | 10 s |
+| Save workout changes to plan | ask (alternatives: always, never) |
 | Screen stays on during workout | off |
 | Heart rate tracking | on (if supported) |
 | Language | system language (German / English) |
@@ -102,16 +108,16 @@ All values are configurable; these are the defaults.
   - `:shared`: data models, serialization, sync messages, export format
 - **Target devices:** Android 12+ phones (minSdk 31); Wear OS 3+ watches (minSdk 30). Test watch: Samsung Galaxy Watch 9 (40 mm, small round screen).
 - **Storage:**
-  - **Room** (SQLite) in the app's private storage holds machines, plans, sessions and history. It is deleted when the app is uninstalled, which is why backup/restore is part of the MVP.
+  - **Room** (SQLite) in the app's private storage holds exercises, plans, sessions and history. It is deleted when the app is uninstalled, which is why backup/restore is part of the MVP.
   - **DataStore** holds settings (key/value), separately on each device.
   - **JSON files** (kotlinx.serialization) for backup, restore and export.
-  - The phone database holds everything permanently. The watch database holds a read-only copy of plans and machines, plus its recorded sessions until the phone confirms them.
+  - The phone database holds everything permanently. The watch holds a read-only copy of exercises and plans as one JSON file, plus the journal of its workouts (Room) until the phone confirms them.
 - **Layers:**
   - `:shared` domain: plain Kotlin data classes without Android dependencies; also the JSON and sync formats. Tested with JUnit5.
   - `data/`: Room entities, DAOs and repositories that map between entities and domain classes.
   - `ui/`: Compose screens and ViewModels; ViewModels only talk to repositories.
 - **Phone ↔ watch:** Wearable Data Layer API.
-  - The **phone owns all data**. The watch keeps a read-only copy of plans and machines.
+  - The **phone owns all data**. The watch keeps a read-only copy of plans and exercises.
   - Running workouts are mirrored live via workout events (see "Workout engine and live mirroring").
   - The phone stores every finished session permanently. Watch copies are removed after the phone confirms.
   - A plan change during a running workout applies from the next workout.
@@ -139,43 +145,28 @@ All values are configurable; these are the defaults.
 - The phone remains the data owner: at the end it stores the final session built from the merged events.
 
 ### Data model
-Rules:
-- **IDs are UUIDs**, because the watch creates sessions offline (and a server sync may follow).
-- **Weights are always stored in kg.**
-- **Archive instead of delete** for machines and plans (`archived` flag), so history stays intact.
-- **Machine settings** are stored as a JSON column: an ordered list of `{key, value}` pairs.
-- **A plan item gets a full copy** of the machine's default settings when it is added. Later changes to the machine's defaults do not affect existing plans.
-- **Targets are per set** (`PlanItemSet`); the number of sets is the number of set rows.
-- **Sessions snapshot their targets per set**, so history and "Apply changes to plan?" do not depend on the current plan.
-- **Predefined machines** carry a string resource key for their name (translated); custom machines use free text.
-
-Entities (first draft):
-- `Machine`: id, nameKey / customName, type (strength / cardio / timed), description, photo, weightStep, defaultSettings (JSON), archived
-- `Plan`: id, name, position, archived
-- `PlanItem`: id, plan, machine, position, settings (JSON), restBetweenSets, restAfterExercise, note
-- `PlanItemSet`: id, planItem, setNumber, targetWeight, targetReps / targetDuration, cardio targets (speed, incline, distance)
-- `Session`: id, plan, startedOn (phone / watch), start, end, pausedDuration, status, avgHeartRate
-- `SessionExercise`: id, session, machine, position, skipped, settings snapshot (JSON)
-- `SetLog`: id, sessionExercise, setNumber, target snapshot (weight, reps / duration, cardio targets), actual values (weight, reps / duration, cardio values), completedAt, heartRate
-- `WorkoutEvent`: id, session, device, timestamp, type, payload (JSON); stored on both devices while a workout runs
+See [data-model.md](data-model.md) for the full concept (entities, workout journal, storage per device, decisions). Short version:
+- Setup: `Exercise`, `Plan`, `PlanItem`, `PlanItemSet` (targets per set).
+- Running workout: `WorkoutJournalEntry`, one persisted entry per user action.
+- History: `Session`, `SessionExercise`, `SetLog`, built once by the phone from the journal.
 
 ## 6. Milestones
 
 1. **Foundation:** project setup, modules, theme, i18n, data model, Room.
-2. **Phone MVP:** machines, plans (per-set targets), settings, defaults.
+2. **Phone MVP:** exercises, plans (per-set targets), settings, defaults.
 3. **Workout engine + phone workout:** event-based engine in `:shared`, run a workout on the phone, rest timer, recovery.
 4. **Sync:** plans phone → watch, live mirroring of workout events, catch-up after reconnect, finished sessions → phone.
-5. **Watch MVP:** run a workout, rest timer, vibration, next machine, pause/end, Ongoing Activity.
-6. **Workout end:** "Apply changes to plan?", history, backup/restore.
+5. **Watch MVP:** run a workout, rest timer, vibration, next exercise, pause/end, Ongoing Activity.
+6. **Workout end:** "Save to plan?" (per exercise and at the end), history, backup/restore.
 7. **v1 polish:** last time's results, summary, charts, export, heart rate, screen-on setting.
 8. **FitX bridge (personal build):** inspect FitX screens (`adb shell uiautomator dump`), then plan import and result autofill via an Accessibility Service.
-9. **Optional:** tile, complication, rotary input, Health Connect, machine photos, server sync.
+9. **Optional:** tile, complication, rotary input, Health Connect, exercise photos, server sync.
 10. **Optional Play release:** own app name and descriptions, privacy policy, tip purchase via Play Billing (check the current Play policy first).
 
 ## 7. FitX bridge (personal build only)
 
 - Accessibility Service in the phone app.
-- **Import:** read plan, machine info and (if possible) images from the FitX screens.
+- **Import:** read plan, exercise info and (if possible) images from the FitX screens.
 - **Export:** fill finished workout results into FitX's input fields.
 - **Fallback:** copy results as formatted text.
 - **Risk:** FitX app updates can break the bridge at any time. The rest of the app does not depend on it.
@@ -184,5 +175,5 @@ Entities (first draft):
 ## 8. Open questions
 
 - Which input options does the Galaxy Watch 9 offer (rotary input, buttons)? Check before planning rotary support.
-- Does "Apply changes to plan?" work well in practice? (To be tested.)
+- Does "Save to plan?" after each exercise work well in practice, or is it too disruptive on the watch? (To be tested.)
 - How well are FitX's input fields exposed to accessibility? (Decides how feasible the bridge is.)
