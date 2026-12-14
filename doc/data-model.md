@@ -335,7 +335,7 @@ Naming: the persisted record is a *journal entry*. When an entry is sent live to
 | `id` | UUID | Duplicates are ignored by id |
 | `sessionId` | UUID | Created by the device that starts the workout |
 | `device` | `Device` | `PHONE`, `WATCH` |
-| `timestamp` | Long | Order of entries; tie-breaker: `id` |
+| `timestamp` | Long | Order of entries; tie-breaker: `id`. `WorkoutStarted` is always applied first, even if another entry has the same or an earlier timestamp (clocks of phone and watch can differ) |
 | `type` | String | Entry type, see below |
 | `payload` | JSON | Type-specific data (kotlinx.serialization, sealed class `JournalEntryPayload`) |
 
@@ -452,7 +452,7 @@ Changes made during a workout (weight, reps, added / removed sets, added exercis
 | `NEVER` | The plan is never changed by a workout, no question. |
 
 - The answer is stored as a `PlanUpdateDecided` journal entry (with `auto = true` in `ALWAYS` / `NEVER` mode), so phone and watch stay in sync and the question is not asked twice.
-- Exercises still undecided when the workout ends (ended early) are listed on the workout-end screen (mockup phone-05). After an automatic end they count as "No".
+- Exercises still undecided when the workout ends (ended early) are listed on the workout-end screen (mockup phone-05); the session is stored when the user confirms there. After an automatic end, an end on the watch, or when the app is closed before confirming, they count as "No".
 - **The plan is changed only by the phone**, when it builds the session at the end, because the phone owns the plan. A plan item or set that was deleted on the phone in the meantime is skipped. A new workout started on the watch before syncing still uses the old plan.
 - The mode is snapshotted in `WorkoutStarted`, so both devices behave the same even if the setting changes during a workout.
 - Not offered for free workouts. The session itself is never changed by a plan update.
