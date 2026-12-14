@@ -70,7 +70,7 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 - 🟢 Vibration when the rest ends, plus a short warning vibration before (default 10 s).
 - 🟢 After an exercise with changes: "Save to plan?" with yes / no (unless the setting answers it).
 - 🟢 After the last set: show the next exercise ("next: Beinpresse"). Skip or reorder if its machine is taken.
-- 🟢 Pause and end the workout.
+- 🟢 Pause and end the workout. Swiping back (or the back button) pauses instead of closing the app; the pause screen offers "End" (save or discard).
 - 🟢 Mirrors a workout started on the phone, live while connected.
 - 🟢 Works without the phone: starts workouts from the last synced plans and syncs results back later.
 - 🟢 Recovery: the running workout is saved after every set and restored if the app is closed or the watch restarts.

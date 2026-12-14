@@ -4,7 +4,9 @@ An Android phone app plus a Wear OS app for running gym workouts. Set up exercis
 
 ## Status
 
-In development: milestones 1 (foundation), 2 (phone MVP: exercises, plans with per-set targets, settings) and 3 (workout engine and running a workout on the phone) are done. See the [project plan](doc/plan.md) for the features and milestones.
+In development: milestones 1 (foundation), 2 (phone MVP: exercises, plans with per-set targets, settings) 3 (workout engine and running a workout on the phone), 4 (phone ↔ watch sync, not yet tested on paired devices) and 5 (watch app) are done.
+
+Debug builds of the watch app offer a "Load demo plan" button while no plans are synced, so the watch screens can be tried without a paired phone. See the [project plan](doc/plan.md) for the features and milestones.
 
 ## Features (planned)
 
