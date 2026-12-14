@@ -93,6 +93,16 @@ interface SessionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSets(sets: List<SetLogEntity>)
 
+    /** The weight of the last done set of an exercise, for exercises added during a workout. */
+    @Query(
+        """SELECT sl.actual_weightG FROM set_log sl
+           JOIN session_exercise se ON sl.sessionExerciseId = se.id
+           JOIN session s ON se.sessionId = s.id
+           WHERE se.exerciseId = :exerciseId AND sl.actual_weightG IS NOT NULL
+           ORDER BY s.startedAt DESC, sl.setNumber DESC LIMIT 1""",
+    )
+    suspend fun lastWeightG(exerciseId: String): Int?
+
     @Transaction
     suspend fun insert(session: SessionEntity, exercises: List<SessionExerciseEntity>, sets: List<SetLogEntity>) {
         insertSession(session)
@@ -106,6 +116,13 @@ interface JournalDao {
 
     @Query("SELECT * FROM workout_journal_entry WHERE sessionId = :sessionId ORDER BY timestamp, id")
     fun observe(sessionId: String): Flow<List<JournalEntryEntity>>
+
+    /** All entries of all sessions in the journal (normally only the running workout). */
+    @Query("SELECT * FROM workout_journal_entry ORDER BY timestamp, id")
+    fun observeAll(): Flow<List<JournalEntryEntity>>
+
+    @Query("SELECT * FROM workout_journal_entry ORDER BY timestamp, id")
+    suspend fun getAll(): List<JournalEntryEntity>
 
     @Query("SELECT * FROM workout_journal_entry WHERE sessionId = :sessionId ORDER BY timestamp, id")
     suspend fun getBySession(sessionId: String): List<JournalEntryEntity>

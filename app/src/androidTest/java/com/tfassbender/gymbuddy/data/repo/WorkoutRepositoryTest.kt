@@ -1,0 +1,84 @@
+package com.tfassbender.gymbuddy.data.repo
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.tfassbender.gymbuddy.data.db.GymBuddyDatabase
+import com.tfassbender.gymbuddy.data.db.toEntity
+import com.tfassbender.gymbuddy.domain.AppSettings
+import com.tfassbender.gymbuddy.domain.Exercise
+import com.tfassbender.gymbuddy.domain.ExerciseType
+import com.tfassbender.gymbuddy.domain.IdGenerator
+import com.tfassbender.gymbuddy.domain.JournalEntryPayload
+import com.tfassbender.gymbuddy.domain.SetValues
+import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+
+/** Start, record, end and auto-end against a real (in-memory) database. */
+@RunWith(AndroidJUnit4::class)
+class WorkoutRepositoryTest {
+
+    private lateinit var db: GymBuddyDatabase
+    private var now = 1_000_000L
+    private lateinit var workouts: WorkoutRepository
+
+    private val legPress = Exercise(id = "x1", nameKey = "leg_press", type = ExerciseType.STRENGTH)
+
+    @Before
+    fun setUp() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        db = Room.inMemoryDatabaseBuilder(context, GymBuddyDatabase::class.java).build()
+        workouts = WorkoutRepository(db, IdGenerator { UUID.randomUUID().toString() }, clock = { now })
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun endingStoresTheSessionAndClearsTheJournal() = runTest {
+        db.exerciseDao().upsert(legPress.toEntity())
+        val sessionId = workouts.start(WorkoutStarter.freeWorkout(AppSettings()))
+        val added = WorkoutStarter.addExercise(legPress, 0, AppSettings(defaultSets = 2), 40_000, IdGenerator { UUID.randomUUID().toString() })
+        workouts.record(sessionId, added)
+        now += 60_000
+        workouts.record(sessionId, JournalEntryPayload.SetCompleted(added.exercise.sets[0].setId, SetValues.Strength(40_000, 12)))
+
+        now += 60_000
+        val session = workouts.end(sessionId)
+
+        assertNotNull(session)
+        assertNull(workouts.running.first())
+        assertTrue(db.journalDao().getAll().isEmpty())
+        assertEquals(40_000, workouts.lastWeightG("x1"))
+        assertEquals(1, workouts.session(sessionId)?.exercises?.single()?.sets?.count { it.actual != null })
+    }
+
+    @Test
+    fun aSecondStartContinuesTheRunningWorkout() = runTest {
+        val first = workouts.start(WorkoutStarter.freeWorkout(AppSettings()))
+        val second = workouts.start(WorkoutStarter.freeWorkout(AppSettings()))
+
+        assertEquals(first, second)
+    }
+
+    @Test
+    fun aForgottenWorkoutIsEndedAndStored() = runTest {
+        val sessionId = workouts.start(WorkoutStarter.freeWorkout(AppSettings()))
+
+        now += 3 * 60 * 60 * 1000L
+        workouts.finishStaleWorkouts()
+
+        assertNull(workouts.running.first())
+        assertEquals(1_000_001L, workouts.session(sessionId)?.endedAt)
+    }
+}
