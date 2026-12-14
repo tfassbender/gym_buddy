@@ -1,0 +1,50 @@
+package com.tfassbender.gymbuddy.domain
+
+import com.tfassbender.gymbuddy.domain.catalog.ExerciseCatalog
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.util.Locale
+
+class ExerciseFactoryTest {
+
+    private val ids = IdGenerator { "id" }
+
+    @Test
+    fun `a catalog exercise gets its type and setting keys in the current language`() {
+        val entry = requireNotNull(ExerciseCatalog.find("leg_press"))
+
+        val exercise = ExerciseFactory.fromCatalog(entry, "de", AppSettings(weightStepG = 5_000), ids)
+
+        assertEquals("leg_press", exercise.nameKey)
+        assertEquals(ExerciseType.STRENGTH, exercise.type)
+        assertEquals(5_000, exercise.weightStepG)
+        assertEquals(listOf("Sitzposition", "Fußposition"), exercise.defaultSettings.map { it.key })
+    }
+
+    @Test
+    fun `catalog names are translated, custom names are shown as entered`() {
+        val catalogExercise = Exercise(id = "a", nameKey = "leg_press", type = ExerciseType.STRENGTH)
+        val customExercise = ExerciseFactory.custom("  My machine ", ExerciseType.STRENGTH, AppSettings(), ids)
+
+        assertEquals("Beinpresse", catalogExercise.displayName("de"))
+        assertEquals("Leg press", catalogExercise.displayName("en"))
+        assertEquals("My machine", customExercise.displayName("de"))
+    }
+
+    @Test
+    fun `catalog keys are unique`() {
+        val keys = ExerciseCatalog.all.map { it.key }
+
+        assertEquals(keys.size, keys.toSet().size)
+        assertTrue(keys.all { it.matches(Regex("[a-z_]+")) })
+    }
+
+    @Test
+    fun `weights are formatted per locale without needless decimals`() {
+        assertEquals("32.5", Formatting.kilograms(32_500, Locale.ENGLISH))
+        assertEquals("32,5", Formatting.kilograms(32_500, Locale.GERMAN))
+        assertEquals("30", Formatting.kilograms(30_000, Locale.GERMAN))
+        assertEquals("20:00", Formatting.minutesSeconds(1_200))
+    }
+}
