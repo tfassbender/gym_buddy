@@ -9,6 +9,7 @@ import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.SetField
+import com.tfassbender.gymbuddy.domain.SetValues
 import com.tfassbender.gymbuddy.domain.adjust
 import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
@@ -76,6 +77,12 @@ class WorkoutViewModel(
         if (values != set.planned) record(JournalEntryPayload.SetValuesChanged(setId, values))
     }
 
+    /** A value typed in the number dialog. */
+    fun setValues(setId: String, values: SetValues) {
+        val set = workout?.exerciseOfSet(setId)?.sets?.firstOrNull { it.setId == setId } ?: return
+        if (values != set.planned) record(JournalEntryPayload.SetValuesChanged(setId, values))
+    }
+
     /** "Finish set": the planned values become the actual values. */
     fun completeCurrentSet() {
         val set = workout?.currentExercise?.currentSet ?: return
@@ -120,7 +127,6 @@ class WorkoutViewModel(
         }
     }
 
-    fun extendRest() = record(JournalEntryPayload.RestExtended(30))
     fun skipRest() = record(JournalEntryPayload.RestSkipped)
     fun pause() = record(JournalEntryPayload.WorkoutPaused)
     fun resume() = record(JournalEntryPayload.WorkoutResumed)

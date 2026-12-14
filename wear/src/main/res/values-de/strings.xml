@@ -8,8 +8,7 @@
     <string name="workout_end">Beenden</string>
     <string name="start_workout">Training starten</string>
     <string name="load_demo_plan">Demo-Plan laden</string>
-    <string name="add_exercise">+ Übung</string>
-    <string name="add_first_exercise">Füge deine erste Übung hinzu</string>
+    <string name="add_first_exercise">Übungen am Handy hinzufügen</string>
     <plurals name="exercise_count">
         <item quantity="one">%1$d Übung</item>
         <item quantity="other">%1$d Übungen</item>
@@ -21,14 +20,11 @@
     <string name="paused">Pausiert</string>
     <string name="resume">Weiter</string>
     <string name="rest">Pause</string>
-    <string name="rest_short">Pause %1$s</string>
-    <string name="rest_extend">+30 s</string>
     <string name="rest_skip">Überspringen</string>
     <string name="next_set">Als Nächstes: Satz %1$d von %2$d · %3$s</string>
     <string name="next_exercise">Nächste Übung</string>
-    <string name="exercise_done">%1$s fertig</string>
-    <string name="start_now">Jetzt starten</string>
-    <string name="taken_pick_another">Belegt · andere wählen</string>
+    <string name="start_now">Los</string>
+    <string name="taken_pick_another">Belegt</string>
     <string name="sets_progress">%1$s · %2$d von %3$d Sätzen</string>
     <string name="end_question">Training beenden?</string>
     <string name="end_save">Beenden und speichern</string>
@@ -41,4 +37,5 @@
     <string name="change_removed_sets">−%1$d Satz/Sätze</string>
     <string name="change_added_exercise">Neue Übung</string>
     <string name="change_more">%1$s (+%2$d weitere)</string>
+    <string name="next_set_short">Satz %1$d/%2$d · %3$s</string>
 </resources>

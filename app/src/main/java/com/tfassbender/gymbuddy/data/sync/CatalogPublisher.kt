@@ -3,7 +3,10 @@ package com.tfassbender.gymbuddy.data.sync
 import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
 import com.tfassbender.gymbuddy.data.repo.PlanRepository
 import com.tfassbender.gymbuddy.data.settings.SettingsRepository
+import com.tfassbender.gymbuddy.domain.Exercise
+import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.PlanCatalog
+import com.tfassbender.gymbuddy.domain.PlanUpdateMode
 import com.tfassbender.gymbuddy.sync.JournalSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -29,14 +32,30 @@ class CatalogPublisher(
         scope.launch {
             combine(exercises.allExercises, plans.activePlans, settings.settings) { allExercises, activePlans, appSettings ->
                 // All exercises (archived ones too): plans may still use archived exercises.
-                Triple(allExercises, activePlans, appSettings.planUpdateMode)
+                CatalogContent(allExercises, activePlans, appSettings.planUpdateMode, appSettings.restEndVibration)
             }
                 .distinctUntilChanged()
                 // +/- taps in the plan editor change the plan many times in a row; send only the result.
                 .debounce(1_000)
-                .collect { (allExercises, activePlans, mode) ->
-                    sync.publishCatalog(PlanCatalog(allExercises, activePlans, mode, createdAt = clock()))
+                .collect { content ->
+                    sync.publishCatalog(
+                        PlanCatalog(
+                            exercises = content.exercises,
+                            plans = content.plans,
+                            planUpdateMode = content.planUpdateMode,
+                            restEndVibration = content.restEndVibration,
+                            createdAt = clock(),
+                        ),
+                    )
                 }
         }
     }
+
+    /** What the watch gets; compared to skip republishing when only other settings change. */
+    private data class CatalogContent(
+        val exercises: List<Exercise>,
+        val plans: List<Plan>,
+        val planUpdateMode: PlanUpdateMode,
+        val restEndVibration: Boolean,
+    )
 }

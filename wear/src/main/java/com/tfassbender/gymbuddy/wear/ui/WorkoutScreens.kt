@@ -1,5 +1,13 @@
 package com.tfassbender.gymbuddy.wear.ui
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.EdgeButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -39,27 +46,17 @@ import java.util.Locale
 /** Rest between sets with a progress ring, "+30 s" and "Skip" (mockup watch-03). */
 @Composable
 internal fun RestScreen(workout: WorkoutState, rest: Rest, now: Long, viewModel: WearViewModel) {
-    val total = (rest.endsAt - rest.startedAt).coerceAtLeast(1)
-    ScreenScaffold {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(progress = { rest.remainingMs(now).toFloat() / total }, modifier = Modifier.fillMaxSize())
-            CenteredColumn {
-                Label(stringResource(R.string.rest))
-                BigNumber(countdown(rest, now))
-                workout.currentExercise?.let { exercise ->
-                    val set = exercise.currentSet
-                    if (set != null) {
-                        Text(
-                            stringResource(R.string.next_set, exercise.doneSetCount + 1, exercise.sets.size, Formatting.setValues(set.planned, Locale.getDefault())),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilledTonalButton(onClick = viewModel::extendRest) { Text(stringResource(R.string.rest_extend)) }
-                    Button(onClick = viewModel::skipRest) { Text(stringResource(R.string.rest_skip)) }
-                }
+    RestLayout(rest, now, edgeButton = { SkipEdgeButton(stringResource(R.string.rest_skip), viewModel::skipRest) }) {
+        Label(stringResource(R.string.rest))
+        BigNumber(countdown(rest, now))
+        workout.currentExercise?.let { exercise ->
+            exercise.currentSet?.let { set ->
+                Text(
+                    stringResource(R.string.next_set_short, exercise.doneSetCount + 1, exercise.sets.size, Formatting.setValues(set.planned, Locale.getDefault())),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -68,30 +65,22 @@ internal fun RestScreen(workout: WorkoutState, rest: Rest, now: Long, viewModel:
 /** After an exercise: what comes next, "Start now" or "Taken · pick another" (mockup watch-04). */
 @Composable
 internal fun NextExerciseScreen(workout: WorkoutState, next: WorkoutExercise, rest: Rest, now: Long, viewModel: WearViewModel) {
-    val language = currentLanguage()
-    val previous = workout.exercises.takeWhile { it.sessionExerciseId != next.sessionExerciseId }.lastOrNull { it.isFinished }
-    ScreenScaffold {
-        CenteredColumn {
-            Text(
-                listOfNotNull(previous?.let { stringResource(R.string.exercise_done, it.displayName(language)) }, stringResource(R.string.rest_short, countdown(rest, now)))
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Label(stringResource(R.string.next_exercise), color = MaterialTheme.colorScheme.primary)
-            Text(next.displayName(language), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(next.summary(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            // Compact buttons: two full-size buttons do not fit below the text on a small round screen.
-            CompactButton(onClick = viewModel::skipRest, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.start_now), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            }
-            if (workout.upcomingExercises.isNotEmpty()) {
-                CompactButton(
-                    onClick = viewModel::takeAnother,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.filledTonalButtonColors(),
-                ) { Text(stringResource(R.string.taken_pick_another), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1) }
+    // Only the countdown and the next exercise's name: its values are shown once the rest is over,
+    // and the small screen has no room for more.
+    RestLayout(rest, now, edgeButton = { SkipEdgeButton(stringResource(R.string.start_now), viewModel::skipRest) }) {
+        BigNumber(countdown(rest, now))
+        Text(
+            next.displayName(currentLanguage()),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (workout.upcomingExercises.isNotEmpty()) {
+            CompactButton(onClick = viewModel::takeAnother, colors = ButtonDefaults.filledTonalButtonColors()) {
+                Text(stringResource(R.string.taken_pick_another), maxLines = 1)
             }
         }
     }
@@ -157,9 +146,12 @@ internal fun PlanQuestionScreen(exercise: WorkoutExercise, viewModel: WearViewMo
     }
 }
 
-/** Every exercise done or skipped (or a free workout without exercises yet). */
+/**
+ * Every exercise done or skipped (or a free workout from the phone without exercises yet). Exercises
+ * are added on the phone only; the watch shows them as soon as they arrive.
+ */
 @Composable
-internal fun AllDoneScreen(workout: WorkoutState, viewModel: WearViewModel, onAddExercise: () -> Unit) {
+internal fun AllDoneScreen(workout: WorkoutState, viewModel: WearViewModel) {
     ScreenScaffold {
         CenteredColumn {
             Text(
@@ -167,8 +159,7 @@ internal fun AllDoneScreen(workout: WorkoutState, viewModel: WearViewModel, onAd
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = onAddExercise, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_exercise)) }
-            FilledTonalButton(onClick = viewModel::end, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.end_save)) }
+            Button(onClick = viewModel::end, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.end_save)) }
         }
     }
 }
@@ -218,7 +209,64 @@ private fun Label(text: String, color: androidx.compose.ui.graphics.Color = Mate
 
 @Composable
 private fun BigNumber(text: String) {
-    Text(text, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+    // Large enough to read at arm's length during a set; "10:00" still fits the round screen.
+    Text(text, fontSize = 58.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 60.sp)
 }
 
 private fun countdown(rest: Rest, now: Long): String = Formatting.minutesSeconds(((rest.remainingMs(now) + 999) / 1000).toInt())
+
+/**
+ * The rest as an orange ring along the edge of the round screen: full when the rest starts, empty when
+ * it is over. Drawn directly instead of with CircularProgressIndicator, which did not redraw when only
+ * the remaining time changed (the ring stayed at its first value).
+ */
+@Composable
+private fun RestRing(rest: Rest, now: Long) {
+    val total = (rest.endsAt - rest.startedAt).coerceAtLeast(1)
+    val progress = (rest.remainingMs(now).toFloat() / total).coerceIn(0f, 1f)
+    val orange = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.surfaceContainer
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = 10.dp.toPx()
+        val inset = stroke / 2
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        val topLeft = Offset(inset, inset)
+        drawArc(track, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke))
+        // From 12 o'clock clockwise; shrinks toward 12 o'clock as the rest runs out.
+        drawArc(
+            orange,
+            startAngle = -90f,
+            sweepAngle = 360f * progress,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/**
+ * A rest screen: the orange ring along the edge, the content centered above, and the main action as an
+ * edge button that follows the round bottom of the screen (a normal button there is cut off).
+ */
+@Composable
+private fun RestLayout(rest: Rest, now: Long, edgeButton: @Composable () -> Unit, content: @Composable () -> Unit) {
+    ScreenScaffold {
+        Box(Modifier.fillMaxSize()) {
+            RestRing(rest, now)
+            Column(
+                Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 54.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) { content() }
+            Box(Modifier.align(Alignment.BottomCenter)) { edgeButton() }
+        }
+    }
+}
+
+@Composable
+private fun SkipEdgeButton(text: String, onClick: () -> Unit) {
+    EdgeButton(onClick = onClick, buttonSize = EdgeButtonSize.Small) {
+        Text(text, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}

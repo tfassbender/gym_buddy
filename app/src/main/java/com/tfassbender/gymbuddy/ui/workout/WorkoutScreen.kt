@@ -64,7 +64,7 @@ fun WorkoutScreen(onEnded: (String) -> Unit, onGone: () -> Unit) {
         WorkoutHeader(workout, now, onPause = viewModel::pause, onResume = viewModel::resume, onEnd = { dialog = WorkoutDialog.END })
         WorkoutProgress(workout)
         workout.activeRest(now)?.takeIf { !workout.isPaused }?.let { rest ->
-            RestCard(rest, now, onExtend = viewModel::extendRest, onSkip = viewModel::skipRest)
+            RestCard(rest, now, onSkip = viewModel::skipRest)
         }
         PlanUpdates.pendingQuestion(workout)?.let { exercise ->
             PlanQuestionCard(exercise, onAnswer = { apply -> viewModel.answerPlanQuestion(exercise.sessionExerciseId, apply) })

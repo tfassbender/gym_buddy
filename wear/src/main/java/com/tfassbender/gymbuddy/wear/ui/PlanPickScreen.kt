@@ -22,7 +22,11 @@ import com.tfassbender.gymbuddy.wear.BuildConfig
 import com.tfassbender.gymbuddy.wear.R
 import com.tfassbender.gymbuddy.domain.Exercise
 
-/** "Start workout": the synced plans, the first one highlighted (mockup watch-01). */
+/**
+ * "Start workout": the synced plans, the first one highlighted (mockup watch-01). No free workout here:
+ * picking exercises one by one is too fiddly on the small screen. Free workouts are started on the
+ * phone (and still mirrored to the watch).
+ */
 @Composable
 internal fun PlanPickScreen(catalog: PlanCatalog?, viewModel: WearViewModel) {
     val plans = catalog?.plans.orEmpty().filterNot { it.archived }.sortedBy { it.position }
@@ -45,30 +49,6 @@ internal fun PlanPickScreen(catalog: PlanCatalog?, viewModel: WearViewModel) {
                     label = { Text(plan.name, maxLines = 1) },
                     secondaryLabel = { Text(pluralStringResource(R.plurals.exercise_count, plan.items.size, plan.items.size)) },
                 )
-            }
-            if (catalog != null) {
-                item {
-                    FilledTonalButton(onClick = viewModel::startFreeWorkout, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.workout_free))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Adds an exercise to the running workout (free workout, or one more exercise at the end). */
-@Composable
-internal fun ExercisePickerScreen(catalog: PlanCatalog?, onPick: (Exercise) -> Unit) {
-    val language = currentLanguage()
-    val exercises = catalog?.exercises.orEmpty().filterNot { it.archived }
-        .map { it to it.displayName(language) }.sortedBy { it.second.lowercase() }
-    val listState = rememberScalingLazyListState()
-    ScreenScaffold(scrollState = listState) {
-        ScalingLazyColumn(Modifier.fillMaxSize(), state = listState) {
-            item { Text(stringResource(R.string.add_exercise), style = MaterialTheme.typography.titleMedium) }
-            items(exercises, key = { it.first.id }) { (exercise, name) ->
-                FilledTonalButton(onClick = { onPick(exercise) }, modifier = Modifier.fillMaxWidth()) { Text(name) }
             }
         }
     }

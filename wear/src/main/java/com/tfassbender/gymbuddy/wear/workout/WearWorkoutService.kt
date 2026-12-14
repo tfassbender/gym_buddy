@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
  * Keeps a running workout alive on the watch (plan.md §3):
  * - the Ongoing Activity keeps the app in front when the screen turns off and shows an icon on the
  *   watch face with one-tap return,
- * - vibration before and at the end of a rest,
+ * - vibration at the end of a rest (if switched on on the phone),
  * - automatic end of a forgotten workout.
  * Stops itself when no workout is running, so the normal system behavior applies again.
  */
@@ -108,15 +108,11 @@ class WearWorkoutService : Service() {
         restAlarmJob?.cancel()
         if (rest == null) return
         restAlarmJob = scope.launch {
-            // The watch has no settings screen yet: it uses the default warning time.
-            val warningAt = rest.endsAt - Defaults.REST_WARNING_SEC * 1000L
-            if (warningAt > now()) {
-                delay(warningAt - now())
-                Vibrations.restWarning(this@WearWorkoutService)
-            }
             if (rest.endsAt > now()) {
                 delay(rest.endsAt - now())
-                Vibrations.restOver(this@WearWorkoutService)
+                // The watch has no settings screen: it follows the phone's setting from the synced catalog.
+                val vibrate = container.catalogStore.catalog.value?.restEndVibration ?: Defaults.REST_END_VIBRATION
+                if (vibrate) Vibrations.restOver(this@WearWorkoutService)
             }
         }
     }

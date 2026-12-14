@@ -93,7 +93,6 @@
     <string name="label_reps">Reps</string>
     <string name="settings_weight_step">Weight step</string>
     <string name="settings_rest_sets">Rest between sets</string>
-    <string name="settings_rest_warning">Warning before rest ends</string>
     <string name="settings_rest_exercises">Rest between exercises</string>
     <string name="settings_during_workout">During a workout</string>
     <string name="settings_plan_update">Save changes to plan</string>
@@ -132,7 +131,6 @@
     <string name="workout_do_now">Do now</string>
     <string name="workout_rest">Rest</string>
     <string name="workout_rest_exercise">Rest before the next exercise</string>
-    <string name="workout_rest_extend">+30 s</string>
     <string name="workout_rest_skip">Skip</string>
     <string name="workout_up_next">Up next</string>
     <string name="workout_all_done">All exercises done</string>
@@ -186,4 +184,17 @@
     <string name="restore_unreadable">This file is not a Gym Buddy backup.</string>
     <string name="restore_newer_version">This backup is from a newer app version. Update the app first.</string>
     <string name="restore_workout_running">End the running workout before restoring.</string>
+
+    <!-- Compact plan, typed values, rest vibration -->
+    <string name="settings_rest_end_vibration">Vibrate when rest ends</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
+    <string name="action_expand_all">Expand all</string>
+    <string name="action_collapse_all">Collapse all</string>
+    <string name="input_hint_weight">kg, e.g. 42.5</string>
+    <string name="input_hint_reps">Whole number</string>
+    <string name="input_hint_duration_min">Minutes or m:ss</string>
+    <string name="input_hint_duration_sec">Seconds or m:ss</string>
+    <string name="input_hint_speed">km/h, empty = not set</string>
+    <string name="input_hint_incline">Percent, empty = not set</string>
 </resources>

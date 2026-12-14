@@ -12,7 +12,8 @@ data class AppSettings(
     /** Used when rest between exercises is switched on. */
     val restBetweenExercisesSec: Int = Defaults.REST_BETWEEN_EXERCISES_SEC,
     val restBetweenExercisesEnabled: Boolean = true,
-    val restWarningSec: Int = Defaults.REST_WARNING_SEC,
+    /** Vibrate when a rest is over; off = no vibration at all. */
+    val restEndVibration: Boolean = Defaults.REST_END_VIBRATION,
     val planUpdateMode: PlanUpdateMode = Defaults.PLAN_UPDATE_MODE,
     val keepScreenOn: Boolean = Defaults.KEEP_SCREEN_ON,
     val heartRateEnabled: Boolean = Defaults.HEART_RATE_ENABLED,

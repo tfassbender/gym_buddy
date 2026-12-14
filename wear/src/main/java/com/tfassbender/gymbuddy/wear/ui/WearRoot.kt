@@ -34,7 +34,6 @@ fun WearRoot(isAmbient: Boolean) {
     val catalog by viewModel.catalog.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
-    var picking by remember { mutableStateOf(false) }
 
     AppScaffold(timeText = { if (!isAmbient) TimeText() }) {
         val workout = running
@@ -43,19 +42,14 @@ fun WearRoot(isAmbient: Boolean) {
             workout == null -> PlanPickScreen(catalog, viewModel)
             else -> {
                 KeepWorkoutServiceRunning()
-                if (picking) {
-                    BackHandler { picking = false }
-                    ExercisePickerScreen(catalog, onPick = { viewModel.addExercise(it); picking = false })
-                } else {
-                    WorkoutScreens(workout, isAmbient, viewModel, onAddExercise = { picking = true })
-                }
+                WorkoutScreens(workout, isAmbient, viewModel)
             }
         }
     }
 }
 
 @Composable
-private fun WorkoutScreens(workout: WorkoutState, isAmbient: Boolean, viewModel: WearViewModel, onAddExercise: () -> Unit) {
+private fun WorkoutScreens(workout: WorkoutState, isAmbient: Boolean, viewModel: WearViewModel) {
     val now = rememberNow(isAmbient)
     val rest = workout.activeRest(now)?.takeIf { !workout.isPaused }
     val current = workout.currentExercise
@@ -70,8 +64,8 @@ private fun WorkoutScreens(workout: WorkoutState, isAmbient: Boolean, viewModel:
         question != null -> PlanQuestionScreen(question, viewModel)
         rest != null && rest.afterExercise && current != null -> NextExerciseScreen(workout, current, rest, now, viewModel)
         rest != null -> RestScreen(workout, rest, now, viewModel)
-        current == null -> AllDoneScreen(workout, viewModel, onAddExercise)
-        else -> CurrentSetScreen(workout, current, now, viewModel, onAddExercise)
+        current == null -> AllDoneScreen(workout, viewModel)
+        else -> CurrentSetScreen(workout, current, now, viewModel)
     }
 }
 

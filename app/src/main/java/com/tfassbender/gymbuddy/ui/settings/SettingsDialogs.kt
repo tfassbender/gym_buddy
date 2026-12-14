@@ -50,10 +50,6 @@ internal fun SettingsDialogHost(
             stringResource(R.string.settings_rest_sets), settings.restBetweenSetsSec, step = 5, min = 0, max = 600,
             format = { seconds(it) }, onConfirm = { v -> save { it.copy(restBetweenSetsSec = v) } }, onDismiss = onClose,
         )
-        SettingsDialog.REST_WARNING -> NumberDialog(
-            stringResource(R.string.settings_rest_warning), settings.restWarningSec, step = 1, min = 0, max = 60,
-            format = { seconds(it) }, onConfirm = { v -> save { it.copy(restWarningSec = v) } }, onDismiss = onClose,
-        )
         SettingsDialog.REST_EXERCISES -> NumberDialog(
             stringResource(R.string.settings_rest_exercises), settings.restBetweenExercisesSec, step = 5, min = 5, max = 900,
             format = { seconds(it) }, onConfirm = { v -> save { it.copy(restBetweenExercisesSec = v) } }, onDismiss = onClose,

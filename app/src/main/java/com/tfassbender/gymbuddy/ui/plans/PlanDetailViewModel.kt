@@ -12,12 +12,14 @@ import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.PlanItem
 import com.tfassbender.gymbuddy.domain.SetField
+import com.tfassbender.gymbuddy.domain.SetValues
 import com.tfassbender.gymbuddy.domain.addExercise
 import com.tfassbender.gymbuddy.domain.addSet
 import com.tfassbender.gymbuddy.domain.adjustSet
 import com.tfassbender.gymbuddy.domain.moveItem
 import com.tfassbender.gymbuddy.domain.removeItem
 import com.tfassbender.gymbuddy.domain.removeSet
+import com.tfassbender.gymbuddy.domain.setTarget
 import com.tfassbender.gymbuddy.domain.updateItem
 import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +94,9 @@ class PlanDetailViewModel(
         val weightStep = exercisesById.value[item.exerciseId]?.weightStepG ?: settings.value.weightStepG
         item.adjustSet(setId, field, steps, weightStep)
     }
+
+    /** A value typed in the number dialog. */
+    fun setTarget(itemId: String, setId: String, target: SetValues) = editItem(itemId) { it.setTarget(setId, target) }
 
     /**
      * Starts a workout with this plan (after pending saves, so the snapshot has the newest values).

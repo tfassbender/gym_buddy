@@ -7,7 +7,8 @@ object Defaults {
     const val REPS = 12
     const val REST_BETWEEN_SETS_SEC = 90
     const val REST_BETWEEN_EXERCISES_SEC = 120
-    const val REST_WARNING_SEC = 10
+    /** One vibration when a rest is over (no early warning). */
+    const val REST_END_VIBRATION = true
     val PLAN_UPDATE_MODE = PlanUpdateMode.ASK
     const val KEEP_SCREEN_ON = false
     const val HEART_RATE_ENABLED = true

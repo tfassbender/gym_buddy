@@ -1,5 +1,6 @@
 package com.tfassbender.gymbuddy.ui.plans
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.ExerciseType
+import com.tfassbender.gymbuddy.domain.Formatting
 import com.tfassbender.gymbuddy.domain.PlanItem
 import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.SetField
@@ -35,6 +39,7 @@ import com.tfassbender.gymbuddy.domain.editableFields
 import com.tfassbender.gymbuddy.ui.common.AddButton
 import com.tfassbender.gymbuddy.ui.common.SectionCard
 import com.tfassbender.gymbuddy.ui.common.Stepper
+import com.tfassbender.gymbuddy.ui.common.currentLocale
 import com.tfassbender.gymbuddy.ui.common.formatField
 import com.tfassbender.gymbuddy.ui.common.label
 import com.tfassbender.gymbuddy.ui.common.localizedName
@@ -45,17 +50,30 @@ internal class PlanItemActions(
     val onAddSet: () -> Unit,
     val onRemoveSet: () -> Unit,
     val onAdjust: (setId: String, field: SetField, steps: Int) -> Unit,
+    /** Tap on a value: opens the dialog to type it. */
+    val onTypeValue: (setId: String, field: SetField) -> Unit,
+    val onToggleExpanded: () -> Unit,
     val onEdit: () -> Unit,
     val onMove: (delta: Int) -> Unit,
     val onRemove: () -> Unit,
 )
 
-/** One exercise of a plan with its sets and +/- buttons (mockup phone-02). */
+/**
+ * One exercise of a plan (mockup phone-02). Expanded: its sets with +/- buttons. Collapsed: one line
+ * with all sets, so a whole plan fits on the screen. Tapping the header switches between the two.
+ */
 @Composable
-internal fun PlanItemCard(item: PlanItem, exercise: Exercise?, isFirst: Boolean, isLast: Boolean, actions: PlanItemActions) {
+internal fun PlanItemCard(
+    item: PlanItem,
+    exercise: Exercise?,
+    expanded: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
+    actions: PlanItemActions,
+) {
     val type = exercise?.type ?: ExerciseType.STRENGTH
-    SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    SectionCard(contentPadding = 12.dp) {
+        Row(Modifier.clickable(onClick = actions.onToggleExpanded), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${item.position + 1}",
                 color = MaterialTheme.colorScheme.primary,
@@ -65,16 +83,26 @@ internal fun PlanItemCard(item: PlanItem, exercise: Exercise?, isFirst: Boolean,
             )
             Text(
                 exercise?.localizedName().orEmpty(),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            Text(type.label().uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             ItemMenu(isFirst, isLast, actions)
         }
         ItemDetails(item)
+        if (!expanded) {
+            SetsSummary(item)
+            return@SectionCard
+        }
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item.sets.forEach { set -> SetRow(set, type) { field, steps -> actions.onAdjust(set.id, field, steps) } }
+            item.sets.forEach { set ->
+                SetRow(set, type, onAdjust = { field, steps -> actions.onAdjust(set.id, field, steps) }, onType = { field -> actions.onTypeValue(set.id, field) })
+            }
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AddButton(stringResource(R.string.plan_add_set), onClick = actions.onAddSet)
@@ -83,6 +111,17 @@ internal fun PlanItemCard(item: PlanItem, exercise: Exercise?, isFirst: Boolean,
             }
         }
     }
+}
+
+/** Collapsed card: all sets in one line, e.g. "80 kg × 12 · 80 kg × 10". */
+@Composable
+private fun SetsSummary(item: PlanItem) {
+    val locale = currentLocale()
+    Text(
+        item.sets.joinToString("  ·  ") { Formatting.setValues(it.target, locale) },
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(start = 28.dp, top = 4.dp),
+    )
 }
 
 /** Settings summary and note under the exercise name. */
@@ -101,13 +140,13 @@ private fun ItemDetails(item: PlanItem) {
 
 /** "Set n" with one stepper per field. Two fields fit in one row; cardio's three fields are stacked. */
 @Composable
-private fun SetRow(set: PlanItemSet, type: ExerciseType, onAdjust: (SetField, Int) -> Unit) {
+private fun SetRow(set: PlanItemSet, type: ExerciseType, onAdjust: (SetField, Int) -> Unit, onType: (SetField) -> Unit) {
     val fields = type.editableFields()
     val label = stringResource(R.string.plan_set_number, set.setNumber)
     if (fields.size <= 2) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SetLabel(label)
-            fields.forEach { field -> FieldStepper(set, field, onAdjust, Modifier.weight(1f)) }
+            fields.forEach { field -> FieldStepper(set, field, onAdjust, onType, Modifier.weight(1f)) }
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -115,7 +154,7 @@ private fun SetRow(set: PlanItemSet, type: ExerciseType, onAdjust: (SetField, In
             fields.forEach { field ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SetLabel(field.label())
-                    FieldStepper(set, field, onAdjust, Modifier.weight(1f))
+                    FieldStepper(set, field, onAdjust, onType, Modifier.weight(1f))
                 }
             }
         }
@@ -128,12 +167,13 @@ private fun SetLabel(text: String) {
 }
 
 @Composable
-private fun FieldStepper(set: PlanItemSet, field: SetField, onAdjust: (SetField, Int) -> Unit, modifier: Modifier) {
+private fun FieldStepper(set: PlanItemSet, field: SetField, onAdjust: (SetField, Int) -> Unit, onType: (SetField) -> Unit, modifier: Modifier) {
     Stepper(
         value = set.target.formatField(field),
         onDecrease = { onAdjust(field, -1) },
         onIncrease = { onAdjust(field, +1) },
         modifier = modifier,
+        onValueClick = { onType(field) },
     )
 }
 

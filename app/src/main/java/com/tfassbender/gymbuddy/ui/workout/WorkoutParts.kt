@@ -1,5 +1,12 @@
 package com.tfassbender.gymbuddy.ui.workout
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.height
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,24 +81,46 @@ internal fun WorkoutHeader(workout: WorkoutState, now: Long, onPause: () -> Unit
     }
 }
 
-/** The rest countdown with "+30 s" and "Skip" (plan.md §3). */
+/**
+ * The rest (plan.md §3): the countdown on its own line, an orange bar below that is full when the rest
+ * starts and empty when it is over (like the ring on the watch), then "Skip".
+ */
 @Composable
-internal fun RestCard(rest: Rest, now: Long, onExtend: () -> Unit, onSkip: () -> Unit) {
+internal fun RestCard(rest: Rest, now: Long, onSkip: () -> Unit) {
+    val total = (rest.endsAt - rest.startedAt).coerceAtLeast(1)
+    // Animated between the timer ticks, so the bar shrinks smoothly instead of in one-second steps.
+    val progress by animateFloatAsState(
+        targetValue = (rest.remainingMs(now).toFloat() / total).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
+        label = "rest",
+    )
     SectionCard {
         Text(
             stringResource(if (rest.afterExercise) R.string.workout_rest_exercise else R.string.workout_rest),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                Formatting.minutesSeconds(((rest.remainingMs(now) + 999) / 1000).toInt()),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(onClick = onExtend) { Text(stringResource(R.string.workout_rest_extend)) }
-            Button(onClick = onSkip, modifier = Modifier.padding(start = 8.dp)) { Text(stringResource(R.string.workout_rest_skip)) }
+        Text(
+            Formatting.minutesSeconds(((rest.remainingMs(now) + 999) / 1000).toInt()),
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(12.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+        // Only "Skip": a longer rest needs no button, just wait.
+        Button(onClick = onSkip, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text(stringResource(R.string.workout_rest_skip))
         }
     }
 }

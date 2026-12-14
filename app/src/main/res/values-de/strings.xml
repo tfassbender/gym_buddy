@@ -89,7 +89,6 @@
     <string name="label_reps">Wiederholungen</string>
     <string name="settings_weight_step">Gewichtsschritt</string>
     <string name="settings_rest_sets">Pause zwischen Sätzen</string>
-    <string name="settings_rest_warning">Warnung vor Pausenende</string>
     <string name="settings_rest_exercises">Pause zwischen Übungen</string>
     <string name="settings_during_workout">Während des Trainings</string>
     <string name="settings_plan_update">Änderungen in den Plan übernehmen</string>
@@ -128,7 +127,6 @@
     <string name="workout_do_now">Jetzt machen</string>
     <string name="workout_rest">Pause</string>
     <string name="workout_rest_exercise">Pause vor der nächsten Übung</string>
-    <string name="workout_rest_extend">+30 s</string>
     <string name="workout_rest_skip">Überspringen</string>
     <string name="workout_up_next">Als Nächstes</string>
     <string name="workout_all_done">Alle Übungen erledigt</string>
@@ -182,4 +180,17 @@
     <string name="restore_unreadable">Diese Datei ist keine Gym-Buddy-Sicherung.</string>
     <string name="restore_newer_version">Diese Sicherung stammt aus einer neueren App-Version. Aktualisiere zuerst die App.</string>
     <string name="restore_workout_running">Beende das laufende Training vor dem Wiederherstellen.</string>
+
+    <!-- Compact plan, typed values, rest vibration -->
+    <string name="settings_rest_end_vibration">Vibration am Pausenende</string>
+    <string name="action_expand">Aufklappen</string>
+    <string name="action_collapse">Zuklappen</string>
+    <string name="action_expand_all">Alle aufklappen</string>
+    <string name="action_collapse_all">Alle zuklappen</string>
+    <string name="input_hint_weight">kg, z. B. 42,5</string>
+    <string name="input_hint_reps">Ganze Zahl</string>
+    <string name="input_hint_duration_min">Minuten oder m:ss</string>
+    <string name="input_hint_duration_sec">Sekunden oder m:ss</string>
+    <string name="input_hint_speed">km/h, leer = nicht gesetzt</string>
+    <string name="input_hint_incline">Prozent, leer = nicht gesetzt</string>
 </resources>

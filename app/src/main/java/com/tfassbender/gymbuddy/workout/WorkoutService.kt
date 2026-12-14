@@ -62,7 +62,7 @@ class WorkoutService : Service() {
         scheduleAutoEnd(state)
     }
 
-    /** Warning vibration before the rest ends and a longer one at the end; rescheduled when the rest changes. */
+    /** Vibration at the end of a rest (if switched on); rescheduled when the rest changes. */
     private fun scheduleRestAlarms(state: WorkoutState) {
         val rest = state.rest?.takeIf { !state.isPaused }
         val key = rest?.let { state.sessionId to it.endsAt }
@@ -71,15 +71,9 @@ class WorkoutService : Service() {
         restAlarmJob?.cancel()
         if (rest == null) return
         restAlarmJob = scope.launch {
-            val warningSec = container.settingsRepository.current().restWarningSec
-            val warningAt = rest.endsAt - warningSec * 1000L
-            if (warningSec > 0 && warningAt > now()) {
-                delay(warningAt - now())
-                Vibrations.restWarning(this@WorkoutService)
-            }
             if (rest.endsAt > now()) {
                 delay(rest.endsAt - now())
-                Vibrations.restOver(this@WorkoutService)
+                if (container.settingsRepository.current().restEndVibration) Vibrations.restOver(this@WorkoutService)
             }
             // The countdown is over: show the next set instead of a rest running below zero.
             notifications.show(state)

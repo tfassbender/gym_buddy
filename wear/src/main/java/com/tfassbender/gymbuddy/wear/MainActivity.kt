@@ -1,5 +1,7 @@
 package com.tfassbender.gymbuddy.wear
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,10 +32,26 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        requestNotificationPermission()
         setContent {
             GymBuddyWearTheme {
                 WearRoot(isAmbient = isAmbient.value)
             }
         }
+    }
+
+    /**
+     * The workout notification carries the Ongoing Activity, which keeps the app in front when the
+     * screen turns off. Without this permission (Android 13+) the notification is hidden, the Ongoing
+     * Activity with it, and the watch returns to the watch face. So ask on the first start.
+     */
+    private fun requestNotificationPermission() {
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
+    }
+
+    private companion object {
+        const val REQUEST_NOTIFICATIONS = 1
     }
 }

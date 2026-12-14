@@ -31,7 +31,7 @@ import com.tfassbender.gymbuddy.ui.common.appViewModel
 import com.tfassbender.gymbuddy.ui.common.formatKg
 
 /** Which settings dialog is open. Saved as its name so it survives rotation. */
-internal enum class SettingsDialog { SETS_REPS, WEIGHT_STEP, REST_SETS, REST_WARNING, REST_EXERCISES, PLAN_UPDATE }
+internal enum class SettingsDialog { SETS_REPS, WEIGHT_STEP, REST_SETS, REST_EXERCISES, PLAN_UPDATE }
 
 /** Settings screen (mockup phone-07). Backup and restore follow in milestone 6. */
 @Composable
@@ -83,10 +83,6 @@ private fun WorkoutDefaults(
             onOpen(SettingsDialog.REST_SETS)
         }
         RowDivider()
-        SettingRow(stringResource(R.string.settings_rest_warning), seconds(settings.restWarningSec)) {
-            onOpen(SettingsDialog.REST_WARNING)
-        }
-        RowDivider()
         SettingRow(
             label = stringResource(R.string.settings_rest_exercises),
             value = seconds(settings.restBetweenExercisesSec),
@@ -111,6 +107,10 @@ private fun DuringWorkout(
     SectionCard {
         SettingRow(stringResource(R.string.settings_plan_update), planUpdateLabel(settings.planUpdateMode)) {
             onOpen(SettingsDialog.PLAN_UPDATE)
+        }
+        RowDivider()
+        SwitchRow(stringResource(R.string.settings_rest_end_vibration), settings.restEndVibration) { on ->
+            onChange { it.copy(restEndVibration = on) }
         }
         RowDivider()
         SwitchRow(stringResource(R.string.settings_keep_screen_on), settings.keepScreenOn) { on ->

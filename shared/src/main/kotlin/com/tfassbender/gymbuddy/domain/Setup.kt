@@ -69,5 +69,7 @@ data class PlanCatalog(
     val exercises: List<Exercise>,
     val plans: List<Plan>,
     val planUpdateMode: PlanUpdateMode,
+    /** The phone's setting, so the watch vibrates at the end of a rest (or not) the same way. */
+    val restEndVibration: Boolean = Defaults.REST_END_VIBRATION,
     val createdAt: Long,
 )

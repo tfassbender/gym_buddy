@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +42,8 @@ import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.ui.common.AddButton
 import com.tfassbender.gymbuddy.ui.common.BackTopBar
 import com.tfassbender.gymbuddy.ui.common.EmptyHint
+import com.tfassbender.gymbuddy.ui.common.SetValueDialog
+import com.tfassbender.gymbuddy.ui.common.SetValueEdit
 import com.tfassbender.gymbuddy.ui.common.appViewModel
 
 /** Which dialog or sheet of the plan detail screen is open. */
@@ -60,6 +65,9 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
     val exercisesById by viewModel.exercisesById.collectAsStateWithLifecycle()
     val archived by viewModel.archived.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<PlanDialog?>(null) }
+    // Collapsed by default, so the whole plan fits on the screen; saved across rotation.
+    var expandedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var typing by remember { mutableStateOf<Pair<String, SetValueEdit>?>(null) }
 
     LaunchedEffect(archived) { if (archived) onBack() }
     val current = plan ?: return
@@ -84,18 +92,32 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { PlanHeaderRow(current, onRest = { dialog = PlanDialog.Rest }, onAdd = { dialog = PlanDialog.PickExercise }) }
+            item {
+                val allExpanded = current.items.isNotEmpty() && current.items.all { it.id in expandedIds }
+                PlanHeaderRow(
+                    current,
+                    allExpanded = allExpanded,
+                    onToggleAll = { expandedIds = if (allExpanded) emptyList() else current.items.map { it.id } },
+                    onRest = { dialog = PlanDialog.Rest },
+                    onAdd = { dialog = PlanDialog.PickExercise },
+                )
+            }
             if (current.items.isEmpty()) item { EmptyHint(stringResource(R.string.plan_empty)) }
             items(current.items, key = { it.id }) { item ->
                 PlanItemCard(
                     item = item,
                     exercise = exercisesById[item.exerciseId],
+                    expanded = item.id in expandedIds,
                     isFirst = item.position == 0,
                     isLast = item.position == current.items.lastIndex,
                     actions = PlanItemActions(
                         onAddSet = { viewModel.addSet(item.id) },
                         onRemoveSet = { viewModel.removeLastSet(item.id) },
                         onAdjust = { setId, field, steps -> viewModel.adjustSet(item.id, setId, field, steps) },
+                        onTypeValue = { setId, field -> typing = item.id to SetValueEdit(setId, field) },
+                        onToggleExpanded = {
+                            expandedIds = if (item.id in expandedIds) expandedIds - item.id else expandedIds + item.id
+                        },
                         onEdit = { dialog = PlanDialog.EditItem(item.id) },
                         onMove = { delta -> viewModel.moveItem(item.id, delta) },
                         onRemove = { viewModel.removeItem(item.id) },
@@ -105,12 +127,33 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
         }
     }
     dialog?.let { PlanDialogHost(it, current, viewModel, onCreateExercise, onClose = { dialog = null }) }
+    typing?.let { (itemId, edit) ->
+        val set = current.items.firstOrNull { it.id == itemId }?.sets?.firstOrNull { it.id == edit.setId }
+        if (set == null) {
+            typing = null
+        } else {
+            SetValueDialog(
+                values = set.target,
+                field = edit.field,
+                onConfirm = { values -> viewModel.setTarget(itemId, edit.setId, values); typing = null },
+                onDismiss = { typing = null },
+            )
+        }
+    }
 }
 
 @Composable
-private fun PlanHeaderRow(plan: Plan, onRest: () -> Unit, onAdd: () -> Unit) {
+private fun PlanHeaderRow(plan: Plan, allExpanded: Boolean, onToggleAll: () -> Unit, onRest: () -> Unit, onAdd: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(onClick = onRest, label = { Text(restSummary(plan)) }, modifier = Modifier.weight(1f))
+        if (plan.items.isNotEmpty()) {
+            IconButton(onClick = onToggleAll) {
+                Icon(
+                    if (allExpanded) Icons.Filled.UnfoldLess else Icons.Filled.UnfoldMore,
+                    contentDescription = stringResource(if (allExpanded) R.string.action_collapse_all else R.string.action_expand_all),
+                )
+            }
+        }
         AddButton(stringResource(R.string.plan_add_exercise), onClick = onAdd)
     }
 }

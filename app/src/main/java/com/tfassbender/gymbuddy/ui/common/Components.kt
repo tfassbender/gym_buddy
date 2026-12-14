@@ -1,6 +1,7 @@
 package com.tfassbender.gymbuddy.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tfassbender.gymbuddy.R
 
@@ -42,6 +44,7 @@ fun Stepper(
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     modifier: Modifier = Modifier,
+    onValueClick: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.height(48.dp),
@@ -54,7 +57,8 @@ fun Stepper(
             }
             Text(
                 text = value,
-                modifier = Modifier.weight(1f),
+                // Tapping the value opens a dialog to type it (when the caller supports that).
+                modifier = Modifier.weight(1f).let { if (onValueClick != null) it.clickable(onClick = onValueClick) else it },
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -73,7 +77,7 @@ fun Stepper(
 
 /** A rounded card in the surface color, used for plan items and setting groups. */
 @Composable
-fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(modifier: Modifier = Modifier, contentPadding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -82,7 +86,7 @@ fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        Column(Modifier.padding(16.dp), content = content)
+        Column(Modifier.padding(contentPadding), content = content)
     }
 }
 

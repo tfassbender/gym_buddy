@@ -53,11 +53,6 @@ class WearViewModel(container: WearContainer) : ViewModel() {
         viewModelScope.launch { workouts.start(payload) }
     }
 
-    fun startFreeWorkout() {
-        val copy = catalog.value ?: return
-        viewModelScope.launch { workouts.start(WorkoutStarter.freeWorkout(settings(copy))) }
-    }
-
     fun loadDemoPlan() {
         viewModelScope.launch { catalogStore.save(DemoCatalog.create()) }
     }
@@ -82,19 +77,10 @@ class WearViewModel(container: WearContainer) : ViewModel() {
         record(JournalEntryPayload.ExercisesReordered(listOf(open[1], open[0]) + open.drop(2)))
     }
 
-    fun addExercise(exercise: Exercise) {
-        val state = running.value ?: return
-        val copy = catalog.value ?: return
-        // The watch has no history, so added exercises start at 0 kg (the phone knows the last weight).
-        val payload = WorkoutStarter.addExercise(exercise, state.exercises.size, settings(copy), lastWeightG = null, ids = ids)
-        record(payload)
-    }
-
     /** Answer to "Save to plan?"; the phone applies it when it stores the workout. */
     fun answerPlanQuestion(sessionExerciseId: String, apply: Boolean) =
         record(JournalEntryPayload.PlanUpdateDecided(sessionExerciseId, apply))
 
-    fun extendRest() = record(JournalEntryPayload.RestExtended(30))
     fun skipRest() = record(JournalEntryPayload.RestSkipped)
     fun pause() = record(JournalEntryPayload.WorkoutPaused)
     fun resume() = record(JournalEntryPayload.WorkoutResumed)

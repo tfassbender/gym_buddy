@@ -41,13 +41,12 @@ internal fun CurrentSetScreen(
     exercise: WorkoutExercise,
     now: Long,
     viewModel: WearViewModel,
-    onAddExercise: () -> Unit,
 ) {
     val set = exercise.currentSet ?: return
     val listState = rememberScalingLazyListState()
     ScreenScaffold(scrollState = listState) {
         // Starts at the top (no auto centering), so values and "Set done" fit on the first screen like in
-        // the mockup; pause and "+ Exercise" are reached by scrolling.
+        // the mockup; pause is reached by scrolling. Adding exercises is left to the phone (too fiddly here).
         ScalingLazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -82,7 +81,6 @@ internal fun CurrentSetScreen(
                 }
             }
             item { FilledTonalButton(onClick = viewModel::pause, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pause)) } }
-            item { FilledTonalButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_exercise)) } }
         }
     }
 }
@@ -128,18 +126,6 @@ private fun fieldText(values: SetValues, field: SetField): String {
 /** "Seat 3 · Handles 2", or null without settings. */
 internal fun WorkoutExercise.settingsText(): String? =
     settings.filter { it.value.isNotBlank() }.joinToString(" · ") { "${it.key} ${it.value}" }.ifEmpty { null }
-
-/** "3 × 12 · 22.5 kg · Seat 5": open sets, the next set's values and the settings (mockup watch-04). */
-internal fun WorkoutExercise.summary(): String {
-    val open = sets.filter { !it.isDone }
-    val next = open.firstOrNull()?.planned
-    val values = when (next) {
-        is SetValues.Strength -> "${open.size} × ${next.reps} · ${Formatting.kilograms(next.weightG, Locale.getDefault())} kg"
-        null -> null
-        else -> "${open.size} × ${Formatting.setValues(next, Locale.getDefault())}"
-    }
-    return listOfNotNull(values, settingsText()).joinToString(" · ")
-}
 
 /** Training time without pauses, "24:13". */
 internal fun elapsed(workout: WorkoutState, now: Long): String =

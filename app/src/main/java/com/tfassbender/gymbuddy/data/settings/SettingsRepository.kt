@@ -39,7 +39,7 @@ class SettingsRepository(context: Context) {
             restBetweenSetsSec = this[Keys.REST_BETWEEN_SETS_SEC] ?: defaults.restBetweenSetsSec,
             restBetweenExercisesSec = this[Keys.REST_BETWEEN_EXERCISES_SEC] ?: defaults.restBetweenExercisesSec,
             restBetweenExercisesEnabled = this[Keys.REST_BETWEEN_EXERCISES_ENABLED] ?: defaults.restBetweenExercisesEnabled,
-            restWarningSec = this[Keys.REST_WARNING_SEC] ?: defaults.restWarningSec,
+            restEndVibration = this[Keys.REST_END_VIBRATION] ?: defaults.restEndVibration,
             planUpdateMode = this[Keys.PLAN_UPDATE_MODE]
                 ?.let { name -> PlanUpdateMode.entries.firstOrNull { it.name == name } }
                 ?: defaults.planUpdateMode,
@@ -55,7 +55,7 @@ class SettingsRepository(context: Context) {
         this[Keys.REST_BETWEEN_SETS_SEC] = settings.restBetweenSetsSec
         this[Keys.REST_BETWEEN_EXERCISES_SEC] = settings.restBetweenExercisesSec
         this[Keys.REST_BETWEEN_EXERCISES_ENABLED] = settings.restBetweenExercisesEnabled
-        this[Keys.REST_WARNING_SEC] = settings.restWarningSec
+        this[Keys.REST_END_VIBRATION] = settings.restEndVibration
         this[Keys.PLAN_UPDATE_MODE] = settings.planUpdateMode.name
         this[Keys.KEEP_SCREEN_ON] = settings.keepScreenOn
         this[Keys.HEART_RATE_ENABLED] = settings.heartRateEnabled
@@ -68,7 +68,7 @@ class SettingsRepository(context: Context) {
         val REST_BETWEEN_SETS_SEC = intPreferencesKey("restBetweenSetsSec")
         val REST_BETWEEN_EXERCISES_SEC = intPreferencesKey("restBetweenExercisesSec")
         val REST_BETWEEN_EXERCISES_ENABLED = booleanPreferencesKey("restBetweenExercisesEnabled")
-        val REST_WARNING_SEC = intPreferencesKey("restWarningSec")
+        val REST_END_VIBRATION = booleanPreferencesKey("restEndVibration")
         val PLAN_UPDATE_MODE = stringPreferencesKey("planUpdateMode")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keepScreenOn")
         val HEART_RATE_ENABLED = booleanPreferencesKey("heartRateEnabled")

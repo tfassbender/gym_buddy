@@ -57,4 +57,8 @@ fun PlanItem.removeSet(setId: String): PlanItem =
 fun PlanItem.adjustSet(setId: String, field: SetField, steps: Int, weightStepG: Int): PlanItem =
     copy(sets = sets.map { if (it.id == setId) it.copy(target = it.target.adjust(field, steps, weightStepG)) else it })
 
+/** Replaces the target of one set, e.g. with a value typed in the number dialog. */
+fun PlanItem.setTarget(setId: String, target: SetValues): PlanItem =
+    copy(sets = sets.map { if (it.id == setId) it.copy(target = target) else it })
+
 private fun List<PlanItem>.renumberItems(): List<PlanItem> = mapIndexed { index, item -> item.copy(position = index) }

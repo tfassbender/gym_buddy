@@ -2,6 +2,7 @@ package com.tfassbender.gymbuddy.ui.workout
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,6 +41,8 @@ import com.tfassbender.gymbuddy.domain.editableFields
 import com.tfassbender.gymbuddy.domain.workout.WorkoutExercise
 import com.tfassbender.gymbuddy.domain.workout.WorkoutSet
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
+import com.tfassbender.gymbuddy.ui.common.SetValueDialog
+import com.tfassbender.gymbuddy.ui.common.SetValueEdit
 import com.tfassbender.gymbuddy.ui.common.currentLanguage
 import com.tfassbender.gymbuddy.ui.common.formatField
 import com.tfassbender.gymbuddy.ui.common.label
@@ -44,12 +51,28 @@ import com.tfassbender.gymbuddy.ui.common.label
 @Composable
 internal fun CurrentExercise(workout: WorkoutState, exercise: WorkoutExercise, viewModel: WorkoutViewModel) {
     val set = exercise.currentSet ?: return
+    var typing by remember { mutableStateOf<SetValueEdit?>(null) }
+    typing?.let { edit ->
+        // The current set may change while the dialog is open (e.g. finished on the watch): then close it.
+        if (edit.setId != set.setId) {
+            typing = null
+        } else {
+            SetValueDialog(
+                values = set.planned,
+                field = edit.field,
+                onConfirm = { values -> viewModel.setValues(set.setId, values); typing = null },
+                onDismiss = { typing = null },
+            )
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         SettingChips(exercise)
         exercise.note?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         SetProgress(exercise)
-        ValueCards(exercise, set) { field, steps -> viewModel.adjust(set.setId, field, steps) }
+        ValueCards(exercise, set, onType = { field -> typing = SetValueEdit(set.setId, field) }) { field, steps ->
+            viewModel.adjust(set.setId, field, steps)
+        }
         val restSec = workout.restSecAfterCurrentSet()
         Button(onClick = viewModel::completeCurrentSet, modifier = Modifier.fillMaxWidth().height(64.dp)) {
             Text(
@@ -108,21 +131,21 @@ private fun SetDot(set: WorkoutSet, isCurrent: Boolean) {
 
 /** One card per value (weight, reps, ...) with large +/- buttons; cardio's three values are stacked. */
 @Composable
-private fun ValueCards(exercise: WorkoutExercise, set: WorkoutSet, onAdjust: (SetField, Int) -> Unit) {
+private fun ValueCards(exercise: WorkoutExercise, set: WorkoutSet, onType: (SetField) -> Unit, onAdjust: (SetField, Int) -> Unit) {
     val fields = exercise.type.editableFields()
     if (fields.size <= 2) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            fields.forEach { ValueCard(it, set, onAdjust, Modifier.weight(1f)) }
+            fields.forEach { ValueCard(it, set, onType, onAdjust, Modifier.weight(1f)) }
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            fields.forEach { ValueCard(it, set, onAdjust, Modifier.fillMaxWidth()) }
+            fields.forEach { ValueCard(it, set, onType, onAdjust, Modifier.fillMaxWidth()) }
         }
     }
 }
 
 @Composable
-private fun ValueCard(field: SetField, set: WorkoutSet, onAdjust: (SetField, Int) -> Unit, modifier: Modifier) {
+private fun ValueCard(field: SetField, set: WorkoutSet, onType: (SetField) -> Unit, onAdjust: (SetField, Int) -> Unit, modifier: Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
@@ -138,6 +161,8 @@ private fun ValueCard(field: SetField, set: WorkoutSet, onAdjust: (SetField, Int
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                // Tap the value to type it.
+                modifier = Modifier.fillMaxWidth().clickable { onType(field) },
             )
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { onAdjust(field, -1) }, modifier = Modifier.weight(1f).height(52.dp)) {

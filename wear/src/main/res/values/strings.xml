@@ -9,8 +9,7 @@
     <string name="workout_end">End</string>
     <string name="start_workout">Start workout</string>
     <string name="load_demo_plan">Load demo plan</string>
-    <string name="add_exercise">+ Exercise</string>
-    <string name="add_first_exercise">Add your first exercise</string>
+    <string name="add_first_exercise">Add exercises on the phone</string>
     <plurals name="exercise_count">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>
@@ -22,14 +21,11 @@
     <string name="paused">Paused</string>
     <string name="resume">Resume</string>
     <string name="rest">Rest</string>
-    <string name="rest_short">rest %1$s</string>
-    <string name="rest_extend">+30 s</string>
     <string name="rest_skip">Skip</string>
     <string name="next_set">Next: set %1$d of %2$d · %3$s</string>
     <string name="next_exercise">Next exercise</string>
-    <string name="exercise_done">%1$s done</string>
-    <string name="start_now">Start now</string>
-    <string name="taken_pick_another">Taken · pick another</string>
+    <string name="start_now">Go</string>
+    <string name="taken_pick_another">Taken</string>
     <string name="sets_progress">%1$s · %2$d of %3$d sets</string>
     <string name="end_question">End workout?</string>
     <string name="end_save">End and save</string>
@@ -42,4 +38,5 @@
     <string name="change_removed_sets">−%1$d set(s)</string>
     <string name="change_added_exercise">New exercise</string>
     <string name="change_more">%1$s (+%2$d more)</string>
+    <string name="next_set_short">Set %1$d/%2$d · %3$s</string>
 </resources>
