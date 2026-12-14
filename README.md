@@ -4,7 +4,7 @@ An Android phone app plus a Wear OS app for running gym workouts. Set up exercis
 
 ## Status
 
-In development. The project has not been set up yet; see the [project plan](doc/plan.md) for the features and milestones.
+In development: milestone 1 (foundation) is in place: modules, theme, translations, domain model and Room database. See the [project plan](doc/plan.md) for the features and milestones.
 
 ## Features (planned)
 
@@ -24,8 +24,17 @@ In development. The project has not been set up yet; see the [project plan](doc/
 - Modules: `:app` (phone), `:wear` (watch), `:shared` (domain model, sync and export formats)
 - Minimum versions: Android 12 (phone), Wear OS 3 (watch)
 
+## Build and run
+
+- Open the project in Android Studio, or build from the command line: `./gradlew assembleDebug`
+- Unit tests (domain model, JUnit5): `./gradlew :shared:test`
+- Database tests (need a running emulator or device): `./gradlew :app:connectedPersonalDebugAndroidTest`
+- Emulators matching the test devices: `Galaxy_A54_API_36` (phone, Android 16 with Play Store) and `Galaxy_Watch9_40mm_API_36` (Wear OS 6.1, 432 × 432 round). Pair them with Android Studio's Device Pairing Assistant (Tools → Device Pairing); the phone needs a Google account and the Wear OS companion app.
+- Build variants: `personal` (with the FitX bridge, local only) and `play`; debug builds are installed as "Gym Buddy (Debug)" next to the release app.
+
 ## Documentation
 
 - [Project plan](doc/plan.md): features, architecture, data model and milestones
 - [Data model](doc/data-model.md): entities, workout events, storage per device
+- [Exercise catalog](doc/exercise-catalog.md): predefined exercises (draft)
 - [UI mockups](doc/mockups/): phone and watch screens
