@@ -209,6 +209,15 @@ class WorkoutEngineTest {
         }
 
         @Test
+        fun `an entry before the start (clock difference between devices) still counts`() {
+            val completed = WorkoutJournalEntry("aaaa", "w1", Device.PHONE, -2_000, SetCompleted("bf-s1", Strength(35_000, 10)))
+
+            val state = fold(start(butterfly), completed)
+
+            assertEquals(1, state.exercise("bf")!!.doneSetCount)
+        }
+
+        @Test
         fun `entries after the end are ignored`() {
             val state = fold(start(butterfly), entry(30, WorkoutEnded()), entry(40, SetCompleted("bf-s1", Strength(35_000, 10))))
 

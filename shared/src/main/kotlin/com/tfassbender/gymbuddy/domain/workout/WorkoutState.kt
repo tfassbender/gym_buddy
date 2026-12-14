@@ -40,6 +40,8 @@ data class WorkoutExercise(
     val restAfterExerciseSec: Int?,
     val sets: List<WorkoutSet>,
     val skipped: Boolean = false,
+    /** The plan sets this exercise started with; a missing one was removed during the workout. */
+    val originalPlanItemSetIds: List<String> = sets.mapNotNull { it.planItemSetId },
 ) {
     /** Skipped, or all sets done. An exercise without sets counts as not finished until skipped. */
     val isFinished: Boolean get() = skipped || (sets.isNotEmpty() && sets.all { it.isDone })

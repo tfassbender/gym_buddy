@@ -32,13 +32,14 @@ object WorkoutEngine {
     /**
      * Folds the journal of one session into its state. Duplicates (same id) are ignored.
      * Returns null while the journal has no WorkoutStarted entry (e.g. it has not arrived yet).
+     *
+     * The start is always applied first, even if another entry sorts before it: entries can have the same
+     * millisecond, and the clocks of phone and watch can differ a little.
      */
     fun fold(entries: List<WorkoutJournalEntry>): WorkoutState? {
         val ordered = entries.distinctBy { it.id }.sortedWith(entryOrder)
-        val startIndex = ordered.indexOfFirst { it.payload is WorkoutStarted }
-        if (startIndex < 0) return null
-        val start = ordered[startIndex]
-        return ordered.drop(startIndex + 1).fold(started(start, start.payload as WorkoutStarted)) { state, entry ->
+        val start = ordered.firstOrNull { it.payload is WorkoutStarted } ?: return null
+        return ordered.filterNot { it.id == start.id }.fold(started(start, start.payload as WorkoutStarted)) { state, entry ->
             apply(state, entry)
         }
     }
