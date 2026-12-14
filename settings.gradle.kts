@@ -23,3 +23,4 @@ rootProject.name = "Gym Buddy"
 include(":app")
 include(":wear")
 include(":shared")
+include(":sync")
