@@ -1,6 +1,8 @@
 package com.tfassbender.gymbuddy.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,7 +86,16 @@ fun AppRoot() {
         bottomBar = { if (showBottomBar) BottomBar(navController, destination) },
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
-        NavHost(navController, startDestination = PlansRoute, modifier = Modifier.padding(innerPadding)) {
+        // No transition animation: the default cross-fade felt sluggish, the next screen just appears.
+        NavHost(
+            navController,
+            startDestination = PlansRoute,
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
             composable<PlansRoute> {
                 PlanListScreen(
                     onOpen = { navController.navigate(PlanDetailRoute(it)) },

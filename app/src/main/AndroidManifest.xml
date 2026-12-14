@@ -7,8 +7,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- enableOnBackInvokedCallback="false": no predictive back animation (the screen shrinking into a
+         card on back); back switches to the previous screen immediately, like the other screen changes. -->
     <application
         android:name=".GymBuddyApp"
+        android:enableOnBackInvokedCallback="false"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

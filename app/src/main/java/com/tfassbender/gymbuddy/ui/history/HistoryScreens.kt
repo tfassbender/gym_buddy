@@ -77,13 +77,10 @@ private fun SessionCard(session: Session, onClick: () -> Unit) {
     val summary = WorkoutSummary.of(session)
     SectionCard(Modifier.clickable(onClick = onClick)) {
         Text(session.title(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        // "16:17 Uhr · 14 min · 15/15 Sätze": start time, training time (without pauses) and sets.
+        val startTime = DateFormat.getTimeInstance(DateFormat.SHORT, currentLocale()).format(Date(session.startedAt))
         Text(
-            stringResource(
-                R.string.history_summary,
-                Formatting.minutesSeconds((summary.durationMs / 1000).toInt()),
-                summary.setsDone, summary.setsTotal,
-                Formatting.decimal(summary.volumeKg, currentLocale()),
-            ),
+            stringResource(R.string.history_summary, startTime, durationText(summary.durationMs), summary.setsDone, summary.setsTotal),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -132,4 +129,12 @@ private fun SessionExerciseCard(exercise: SessionExercise, info: Exercise?) {
 private fun Session.title(): String {
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM, currentLocale()).format(Date(startedAt))
     return "${planName ?: stringResource(R.string.workout_free)} · $date"
+}
+
+/** "14 min" or "1 h 5 min": a workout's length, rounded to whole minutes. */
+@Composable
+private fun durationText(durationMs: Long): String {
+    val minutes = ((durationMs + 30_000) / 60_000).toInt()
+    return if (minutes < 60) stringResource(R.string.duration_minutes, minutes)
+    else stringResource(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
 }
