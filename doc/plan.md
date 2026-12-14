@@ -75,6 +75,10 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 - 🟢 Works without the phone: starts workouts from the last synced plans and syncs results back later.
 - 🟢 Recovery: the running workout is saved after every set and restored if the app is closed or the watch restarts.
 - 🟢 Ongoing Activity (icon on the watch face during a workout; one tap back into the app).
+- 🟢 Stays in the foreground during a workout: when the screen turns off (wrist down, timeout), waking the watch shows the app again directly, not the watch face. Many watch apps lose this, so it is a hard requirement. Implementation:
+  - The Ongoing Activity keeps the app visible until the workout ends and stops the system from returning to the watch face after inactivity (Wear OS quality guideline WO-V4). On Wear OS 7+ a Live Update replaces it; Wear OS 6 and lower still need the Ongoing Activity.
+  - Ambient mode support (`AmbientLifecycleObserver`): in ambient mode the app keeps showing a reduced, low-power screen (exercise, set, rest timer) instead of disappearing.
+  - It is tied to the workout's foreground service: it starts with the workout and ends with it; without a running workout the normal system behavior applies.
 - 🔵 Screen stays on during a workout (setting, default off).
 - 🔵 Heart rate via Health Services (live and average).
 - 🔵 Protection against accidental touches.
@@ -156,7 +160,7 @@ See [data-model.md](data-model.md) for the full concept (entities, workout journ
 2. **Phone MVP:** exercises, plans (per-set targets), settings, defaults.
 3. **Workout engine + phone workout:** event-based engine in `:shared`, run a workout on the phone, rest timer, recovery.
 4. **Sync:** plans phone → watch, live mirroring of workout events, catch-up after reconnect, finished sessions → phone.
-5. **Watch MVP:** run a workout, rest timer, vibration, next exercise, pause/end, Ongoing Activity.
+5. **Watch MVP:** run a workout, rest timer, vibration, next exercise, pause/end, Ongoing Activity, stays in the foreground when the screen turns off (ambient mode).
 6. **Workout end:** "Save to plan?" (per exercise and at the end), history, backup/restore.
 7. **v1 polish:** last time's results, summary, charts, export, heart rate, screen-on setting.
 8. **FitX bridge (personal build):** inspect FitX screens (`adb shell uiautomator dump`), then plan import and result autofill via an Accessibility Service.
@@ -175,5 +179,6 @@ See [data-model.md](data-model.md) for the full concept (entities, workout journ
 ## 8. Open questions
 
 - Which input options does the Galaxy Watch 9 offer (rotary input, buttons)? Check before planning rotary support.
+- Does the Galaxy Watch 9 keep the app in front after the screen turns off with an Ongoing Activity / Live Update, independent of Samsung's "Show last app" setting? Test early in the watch MVP.
 - Does "Save to plan?" after each exercise work well in practice, or is it too disruptive on the watch? (To be tested.)
 - How well are FitX's input fields exposed to accessibility? (Decides how feasible the bridge is.)

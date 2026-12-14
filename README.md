@@ -11,6 +11,7 @@ In development. The project has not been set up yet; see the [project plan](doc/
 - Exercises: strength, cardio and timed, with settings (seat height, …) and a weight step per exercise.
 - Multiple training plans with weight and reps per set, and rest times.
 - Run workouts on the watch or the phone, mirrored live while both are connected: rest timer, warning vibration, skip or reorder exercises.
+- The watch app stays in the foreground during a workout, even after the screen turns off.
 - Works without the phone nearby: the watch syncs its results to the phone later.
 - Workout history, backup and restore (JSON).
 - German and English.
