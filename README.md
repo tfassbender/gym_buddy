@@ -4,7 +4,7 @@ An Android phone app plus a Wear OS app for running gym workouts. Set up exercis
 
 ## Status
 
-In development: milestone 1 (foundation) is in place: modules, theme, translations, domain model and Room database. See the [project plan](doc/plan.md) for the features and milestones.
+In development: milestones 1 (foundation) and 2 (phone MVP: exercises, plans with per-set targets, settings) are done. See the [project plan](doc/plan.md) for the features and milestones.
 
 ## Features (planned)
 

@@ -264,7 +264,7 @@ Something the user trains: a machine, a free-weight or a body-weight exercise ("
 | Field | Type | Notes |
 |---|---|---|
 | `id` | UUID | |
-| `nameKey` | String? | String resource key of a predefined exercise (translated in the UI) |
+| `nameKey` | String? | Key of a predefined exercise in `ExerciseCatalog` (translated in the UI), e.g. `leg_press` |
 | `customName` | String? | Free-text name. Exactly one of `nameKey` / `customName` is set |
 | `type` | `ExerciseType` | `STRENGTH`, `CARDIO`, `TIMED`. Fixed after the exercise is used in a session |
 | `weightStepG` | Int | Step for +/- buttons in grams. Default from settings (2500 = 2.5 kg). Only used for strength |

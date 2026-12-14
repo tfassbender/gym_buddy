@@ -1,11 +1,11 @@
 # Gym Buddy – Predefined Exercise Catalog
 
-Status: **draft for review**. Implemented in milestone 2 (phone MVP).
+Status: **draft for review**. Implemented in milestone 2 as drafted here (`ExerciseCatalog` in `:shared`); the review can still change it.
 
 The catalog is a list in code (`PredefinedExercise`, see [data-model.md §5](data-model.md#exercise)), not database rows. Picking an entry creates a normal `Exercise` with its `nameKey`, its type and the typical settings as `defaultSettings` (keys only, empty values). The user can always enter a free-text exercise instead.
 
 Columns:
-- **Key**: `nameKey` without the prefix `exercise_` (stored in the database, must never change).
+- **Key**: stored as `Exercise.nameKey` in the database; must never change.
 - **Settings**: typical setting keys, prefilled as empty `defaultSettings`. The user can rename, add or remove them.
 
 ## Machines (strength)
@@ -84,7 +84,7 @@ The program or level goes into the plan item's note (data-model.md D8), e.g. "Hi
 ## Open points for the review
 
 1. **Is the list complete and are the names right?** Especially the German names should match what you know from your gym.
-2. **Where do the translated names live?** Both apps need them, but string resources cannot be shared through `:shared` (plain Kotlin, no Android). Proposal: the catalog in `:shared` holds the English and German name per entry, so there is one place to edit. Alternative: string resources duplicated in `:app` and `:wear`.
-3. **Setting keys in which language?** Proposal: they are filled in the app's language when the exercise is created and are plain text afterwards (they are user data, not translated later).
+2. **Where do the translated names live?** Both apps need them, but string resources cannot be shared through `:shared` (plain Kotlin, no Android). Implemented as proposed: the catalog in `:shared` holds the English and German name per entry, so there is one place to edit. Alternative: string resources duplicated in `:app` and `:wear`.
+3. **Setting keys in which language?** Implemented as proposed: they are filled in the app's language when the exercise is created and are plain text afterwards (they are user data, not translated later).
 4. **Assisted pull-up:** the weight is the assistance (more weight = easier). Fine for now, or should it get a note in the UI?
 5. **Weight step:** all entries use the default step from the settings (2.5 kg). Should dumbbells start with 2 kg or machines with 5 kg?
