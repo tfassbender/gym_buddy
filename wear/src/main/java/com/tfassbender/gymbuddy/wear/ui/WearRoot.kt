@@ -1,87 +1,96 @@
 package com.tfassbender.gymbuddy.wear.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.FilledTonalButton
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
-import com.tfassbender.gymbuddy.domain.PlanCatalog
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.wear.GymBuddyWearApp
-import com.tfassbender.gymbuddy.wear.R
+import com.tfassbender.gymbuddy.wear.workout.WearWorkoutService
+import kotlinx.coroutines.delay
 
 /**
- * Entry screen of the watch app. For now a simple version to test the sync: pick a plan, see the
- * mirrored workout, finish sets and end it. The real workout screens follow in milestone 5.
+ * Entry of the watch app. Which screen is shown follows from the workout state (no navigation stack):
+ * no workout → plan list; paused → pause screen; rest → rest or next exercise; otherwise the current set.
+ * In ambient mode (screen dimmed) a reduced screen is shown instead (plan.md §3).
  */
 @Composable
-fun WearRoot() {
+fun WearRoot(isAmbient: Boolean) {
     val app = LocalContext.current.applicationContext as GymBuddyWearApp
     val viewModel: WearViewModel = viewModel(factory = viewModelFactory { initializer { WearViewModel(app.container) } })
     val catalog by viewModel.catalog.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle()
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf(false) }
 
-    AppScaffold(timeText = { TimeText() }) {
-        ScreenScaffold {
-            val workout = running
-            if (workout != null) RunningWorkout(workout, viewModel) else PlanList(catalog, viewModel)
+    AppScaffold(timeText = { if (!isAmbient) TimeText() }) {
+        val workout = running
+        when {
+            !loaded -> Unit
+            workout == null -> PlanPickScreen(catalog, viewModel)
+            else -> {
+                KeepWorkoutServiceRunning()
+                if (picking) {
+                    BackHandler { picking = false }
+                    ExercisePickerScreen(catalog, onPick = { viewModel.addExercise(it); picking = false })
+                } else {
+                    WorkoutScreens(workout, isAmbient, viewModel, onAddExercise = { picking = true })
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PlanList(catalog: PlanCatalog?, viewModel: WearViewModel) {
-    val plans = catalog?.plans.orEmpty().filterNot { it.archived }.sortedBy { it.position }
-    ScalingLazyColumn(Modifier.fillMaxSize()) {
-        item { Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium) }
-        if (plans.isEmpty()) {
-            item { Text(stringResource(R.string.no_plans_yet), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall) }
-        }
-        items(plans, key = { it.id }) { plan ->
-            Button(onClick = { viewModel.start(plan) }, modifier = Modifier.fillMaxWidth()) { Text(plan.name) }
-        }
+private fun WorkoutScreens(workout: WorkoutState, isAmbient: Boolean, viewModel: WearViewModel, onAddExercise: () -> Unit) {
+    val now = rememberNow(isAmbient)
+    val rest = workout.activeRest(now)?.takeIf { !workout.isPaused }
+    val current = workout.currentExercise
+    // Swipe back (or the back button) pauses instead of closing the app in the middle of a workout;
+    // the pause screen offers "End", so pause and end are reachable from every screen.
+    BackHandler(enabled = !workout.isPaused && !isAmbient) { viewModel.pause() }
+    when {
+        isAmbient -> AmbientScreen(workout, now)
+        workout.isPaused -> PauseScreen(workout, now, viewModel)
+        rest != null && rest.afterExercise && current != null -> NextExerciseScreen(workout, current, rest, now, viewModel)
+        rest != null -> RestScreen(workout, rest, now, viewModel)
+        current == null -> AllDoneScreen(workout, viewModel, onAddExercise)
+        else -> CurrentSetScreen(workout, current, now, viewModel, onAddExercise)
     }
 }
 
+/** The current time for the timers; in ambient mode the screen is only redrawn rarely, so no ticking. */
 @Composable
-private fun RunningWorkout(workout: WorkoutState, viewModel: WearViewModel) {
-    val language = if (LocalConfiguration.current.locales[0].language == "de") "de" else "en"
-    val exercise = workout.currentExercise
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(workout.planName ?: stringResource(R.string.workout_free), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        if (exercise != null) {
-            Text(exercise.displayName(language), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.workout_set_of, exercise.doneSetCount + 1, exercise.sets.size), style = MaterialTheme.typography.bodySmall)
-            Button(onClick = viewModel::completeCurrentSet) { Text(stringResource(R.string.workout_set_done)) }
-        } else {
-            Text(stringResource(R.string.workout_all_done), textAlign = TextAlign.Center)
+internal fun rememberNow(isAmbient: Boolean = false): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(isAmbient) {
+        now = System.currentTimeMillis()
+        while (!isAmbient) {
+            delay(250)
+            now = System.currentTimeMillis()
         }
-        FilledTonalButton(onClick = viewModel::end) { Text(stringResource(R.string.workout_end)) }
     }
+    return now
+}
+
+/** "de" or "en": the language of the catalog names. */
+@Composable
+internal fun currentLanguage(): String = if (LocalConfiguration.current.locales[0].language == "de") "de" else "en"
+
+@Composable
+private fun KeepWorkoutServiceRunning() {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { WearWorkoutService.start(context) }
 }

@@ -74,6 +74,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -86,6 +87,8 @@ dependencies {
     implementation(project(":sync"))
     ksp(libs.androidx.room.compiler)
     implementation(libs.play.services.wearable)
+    implementation(libs.androidx.wear)
+    implementation(libs.androidx.wear.ongoing)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 

@@ -47,4 +47,11 @@ class ExerciseFactoryTest {
         assertEquals("30", Formatting.kilograms(30_000, Locale.GERMAN))
         assertEquals("20:00", Formatting.minutesSeconds(1_200))
     }
+
+    @Test
+    fun `a set fits in one short line`() {
+        assertEquals("32,5 kg × 10", Formatting.setValues(SetValues.Strength(32_500, 10), Locale.GERMAN))
+        assertEquals("1:00", Formatting.setValues(SetValues.Timed(60), Locale.ENGLISH))
+        assertEquals("20:00 · 6.5 km/h", Formatting.setValues(SetValues.Cardio(1_200, speedKmh = 6.5), Locale.ENGLISH))
+    }
 }

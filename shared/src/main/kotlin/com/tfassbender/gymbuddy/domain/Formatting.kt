@@ -16,4 +16,18 @@ object Formatting {
 
     /** 75 -> "1:15", 1200 -> "20:00". */
     fun minutesSeconds(totalSec: Int): String = "%d:%02d".format(totalSec / 60, totalSec % 60)
+
+    /**
+     * A set in one short line for small screens: "35 kg × 10", "1:00", "20:00 · 6.5 km/h · 8 %".
+     * The units are the same in English and German, so no string resources are needed.
+     */
+    fun setValues(values: SetValues, locale: Locale): String = when (values) {
+        is SetValues.Strength -> "${kilograms(values.weightG, locale)} kg × ${values.reps}"
+        is SetValues.Timed -> minutesSeconds(values.durationSec)
+        is SetValues.Cardio -> listOfNotNull(
+            minutesSeconds(values.durationSec),
+            values.speedKmh?.let { "${decimal(it, locale)} km/h" },
+            values.inclinePercent?.let { "${decimal(it, locale)} %" },
+        ).joinToString(" · ")
+    }
 }

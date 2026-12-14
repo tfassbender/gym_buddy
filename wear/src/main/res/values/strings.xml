@@ -7,4 +7,32 @@
     <string name="workout_set_done">Set done</string>
     <string name="workout_all_done">All exercises done</string>
     <string name="workout_end">End</string>
+    <string name="start_workout">Start workout</string>
+    <string name="load_demo_plan">Load demo plan</string>
+    <string name="add_exercise">+ Exercise</string>
+    <string name="add_first_exercise">Add your first exercise</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <string name="workout_running">Workout running</string>
+    <string name="set_short">Set %1$d / %2$d</string>
+    <string name="reps_value">%1$d reps</string>
+    <string name="pause">Pause</string>
+    <string name="paused">Paused</string>
+    <string name="resume">Resume</string>
+    <string name="rest">Rest</string>
+    <string name="rest_short">rest %1$s</string>
+    <string name="rest_extend">+30 s</string>
+    <string name="rest_skip">Skip</string>
+    <string name="next_set">Next: set %1$d of %2$d · %3$s</string>
+    <string name="next_exercise">Next exercise</string>
+    <string name="exercise_done">%1$s done</string>
+    <string name="start_now">Start now</string>
+    <string name="taken_pick_another">Taken · pick another</string>
+    <string name="sets_progress">%1$s · %2$d of %3$d sets</string>
+    <string name="end_question">End workout?</string>
+    <string name="end_save">End and save</string>
+    <string name="discard">Discard</string>
+    <string name="back">Back</string>
 </resources>

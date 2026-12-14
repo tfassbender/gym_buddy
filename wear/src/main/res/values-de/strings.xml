@@ -6,4 +6,32 @@
     <string name="workout_set_done">Satz fertig</string>
     <string name="workout_all_done">Alle Übungen erledigt</string>
     <string name="workout_end">Beenden</string>
+    <string name="start_workout">Training starten</string>
+    <string name="load_demo_plan">Demo-Plan laden</string>
+    <string name="add_exercise">+ Übung</string>
+    <string name="add_first_exercise">Füge deine erste Übung hinzu</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <string name="workout_running">Training läuft</string>
+    <string name="set_short">Satz %1$d / %2$d</string>
+    <string name="reps_value">%1$d Wdh.</string>
+    <string name="pause">Pause</string>
+    <string name="paused">Pausiert</string>
+    <string name="resume">Weiter</string>
+    <string name="rest">Pause</string>
+    <string name="rest_short">Pause %1$s</string>
+    <string name="rest_extend">+30 s</string>
+    <string name="rest_skip">Überspringen</string>
+    <string name="next_set">Als Nächstes: Satz %1$d von %2$d · %3$s</string>
+    <string name="next_exercise">Nächste Übung</string>
+    <string name="exercise_done">%1$s fertig</string>
+    <string name="start_now">Jetzt starten</string>
+    <string name="taken_pick_another">Belegt · andere wählen</string>
+    <string name="sets_progress">%1$s · %2$d von %3$d Sätzen</string>
+    <string name="end_question">Training beenden?</string>
+    <string name="end_save">Beenden und speichern</string>
+    <string name="discard">Verwerfen</string>
+    <string name="back">Zurück</string>
 </resources>
