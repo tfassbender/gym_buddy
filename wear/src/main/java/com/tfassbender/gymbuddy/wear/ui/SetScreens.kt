@@ -1,5 +1,7 @@
 package com.tfassbender.gymbuddy.wear.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +45,7 @@ internal fun CurrentSetScreen(
     viewModel: WearViewModel,
 ) {
     val set = exercise.currentSet ?: return
+    val bpm by viewModel.heartRate.collectAsStateWithLifecycle()
     val listState = rememberScalingLazyListState()
     ScreenScaffold(scrollState = listState) {
         // Starts at the top (no auto centering), so values and "Set done" fit on the first screen like in
@@ -56,7 +59,8 @@ internal fun CurrentSetScreen(
         ) {
             item {
                 Text(
-                    "${elapsed(workout, now)} · " + stringResource(R.string.set_short, exercise.doneSetCount + 1, exercise.sets.size),
+                    "${elapsed(workout, now)} · " + stringResource(R.string.set_short, exercise.doneSetCount + 1, exercise.sets.size) +
+                        (bpm?.let { " · ♥ $it" } ?: ""),
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                 )

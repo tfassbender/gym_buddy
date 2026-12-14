@@ -71,5 +71,7 @@ data class PlanCatalog(
     val planUpdateMode: PlanUpdateMode,
     /** The phone's setting, so the watch vibrates at the end of a rest (or not) the same way. */
     val restEndVibration: Boolean = Defaults.REST_END_VIBRATION,
+    /** The phone's "Heart rate" setting: the watch measures heart rate during a workout only if on. */
+    val heartRateEnabled: Boolean = Defaults.HEART_RATE_ENABLED,
     val createdAt: Long,
 )

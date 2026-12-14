@@ -26,6 +26,10 @@ class WearViewModel(container: WearContainer) : ViewModel() {
     private val workouts = container.workoutRepository
     private val catalogStore = container.catalogStore
     private val ids = container.ids
+    private val heartRateTracker = container.heartRate
+
+    /** The latest heart rate, or null while nothing is measured. */
+    val heartRate: StateFlow<Int?> = heartRateTracker.bpm
 
     val catalog: StateFlow<PlanCatalog?> = catalogStore.catalog
 
@@ -67,7 +71,8 @@ class WearViewModel(container: WearContainer) : ViewModel() {
 
     fun completeCurrentSet() {
         val set = running.value?.currentExercise?.currentSet ?: return
-        record(JournalEntryPayload.SetCompleted(set.setId, set.planned))
+        // The heart rate at the end of the set is stored with it (history, later the summary).
+        record(JournalEntryPayload.SetCompleted(set.setId, set.planned, heartRate = heartRateTracker.bpm.value))
     }
 
     /** "Taken · pick another": the next exercise moves one place back, the one after it comes first. */

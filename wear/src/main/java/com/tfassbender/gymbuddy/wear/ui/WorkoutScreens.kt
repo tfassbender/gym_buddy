@@ -1,5 +1,6 @@
 package com.tfassbender.gymbuddy.wear.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Size
@@ -47,7 +48,8 @@ import java.util.Locale
 @Composable
 internal fun RestScreen(workout: WorkoutState, rest: Rest, now: Long, viewModel: WearViewModel) {
     RestLayout(rest, now, edgeButton = { SkipEdgeButton(stringResource(R.string.rest_skip), viewModel::skipRest) }) {
-        Label(stringResource(R.string.rest))
+        val bpm by viewModel.heartRate.collectAsStateWithLifecycle()
+        Label(stringResource(R.string.rest) + (bpm?.let { " · ♥ $it" } ?: ""))
         BigNumber(countdown(rest, now))
         workout.currentExercise?.let { exercise ->
             exercise.currentSet?.let { set ->

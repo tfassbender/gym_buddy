@@ -47,10 +47,18 @@ class WearWorkoutService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.workout_running), NotificationManager.IMPORTANCE_LOW),
         )
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, ongoingNotification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        // Type "health" only with the heart rate permission: starting it without throws a SecurityException.
+        val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+            (if (container.heartRate.hasPermission()) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0)
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, ongoingNotification(null), types)
         scope.launch {
             container.workoutRepository.running.collect { state ->
-                if (state == null) stopSelf() else onState(state)
+                if (state == null) {
+                    container.heartRate.stop()
+                    stopSelf()
+                } else {
+                    onState(state)
+                }
             }
         }
     }
@@ -61,10 +69,13 @@ class WearWorkoutService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        // The exercise must not outlive the workout, or the sensor keeps running.
+        CoroutineScope(Dispatchers.Main).launch { container.heartRate.stop() }
         super.onDestroy()
     }
 
     private fun onState(state: WorkoutState) {
+        updateHeartRate()
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, ongoingNotification(state))
         scheduleRestAlarms(state)
         scheduleAutoEnd(state)
@@ -115,6 +126,12 @@ class WearWorkoutService : Service() {
                 if (vibrate) Vibrations.restOver(this@WearWorkoutService)
             }
         }
+    }
+
+    /** Heart rate follows the phone's setting (synced with the plans); default on. */
+    private fun updateHeartRate() {
+        val enabled = container.catalogStore.catalog.value?.heartRateEnabled ?: Defaults.HEART_RATE_ENABLED
+        scope.launch { if (enabled) container.heartRate.start() else container.heartRate.stop() }
     }
 
     private fun scheduleAutoEnd(state: WorkoutState) {

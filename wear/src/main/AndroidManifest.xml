@@ -10,6 +10,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Heart rate during a workout (Health Services exercise). Wear OS 6+ (API 36) uses the granular
+         health permission, older versions the body sensors permission. -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+
     <application
         android:name=".GymBuddyWearApp"
         android:allowBackup="false"
@@ -41,7 +47,7 @@
         <service
             android:name=".workout.WearWorkoutService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|health">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Workout in progress: rest timer with vibration alerts" />

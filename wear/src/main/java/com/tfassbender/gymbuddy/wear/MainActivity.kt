@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.wear.ambient.AmbientLifecycleObserver
 import com.tfassbender.gymbuddy.wear.ui.WearRoot
+import com.tfassbender.gymbuddy.wear.workout.HeartRateTracker
 import com.tfassbender.gymbuddy.wear.ui.theme.GymBuddyWearTheme
 
 class MainActivity : ComponentActivity() {
@@ -46,9 +47,10 @@ class MainActivity : ComponentActivity() {
      * Activity with it, and the watch returns to the watch face. So ask on the first start.
      */
     private fun requestNotificationPermission() {
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
-        }
+        // Asked together with the heart rate permission (Health Services exercise during a workout).
+        val missing = listOf(Manifest.permission.POST_NOTIFICATIONS, HeartRateTracker.permission())
+            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), REQUEST_NOTIFICATIONS)
     }
 
     private companion object {
