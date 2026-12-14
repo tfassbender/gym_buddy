@@ -4,7 +4,7 @@ An Android phone app plus a Wear OS app for running gym workouts. Set up exercis
 
 ## Status
 
-In development: milestones 1 (foundation) and 2 (phone MVP: exercises, plans with per-set targets, settings) are done. See the [project plan](doc/plan.md) for the features and milestones.
+In development: milestones 1 (foundation), 2 (phone MVP: exercises, plans with per-set targets, settings) and 3 (workout engine and running a workout on the phone) are done. See the [project plan](doc/plan.md) for the features and milestones.
 
 ## Features (planned)
 

@@ -384,7 +384,7 @@ The rule lives in the fold, so the entry stores only what the user changed and b
 A workout can start without a plan: `WorkoutStarted` has no plan and an empty exercise list; exercises are added with `ExerciseAdded`. Rest values come from the settings. Plan updates are not offered for free workouts.
 
 ### Automatic end
-A workout without a new journal entry for **3 hours** is ended automatically. The device that notices it (on app start or via the foreground service) writes `WorkoutEnded` with `auto = true` and the **timestamp of the last entry**, so the session duration does not include the forgotten time.
+A workout without a new journal entry for **3 hours** is ended automatically. The device that notices it (on app start or via the foreground service) writes `WorkoutEnded` with `auto = true` and a timestamp **1 ms after the last entry** (so it sorts after it), so the session duration does not include the forgotten time.
 
 The rest timer is not stored: it is derived from the timestamp of the last `SetCompleted` plus the rest values and `RestExtended` / `RestSkipped` entries.
 

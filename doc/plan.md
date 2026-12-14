@@ -125,7 +125,7 @@ All values are configurable; these are the defaults.
   - Running workouts are mirrored live via workout events (see "Workout engine and live mirroring").
   - The phone stores every finished session permanently. Watch copies are removed after the phone confirms.
   - A plan change during a running workout applies from the next workout.
-- **Watch background work:** foreground service for the running workout and rest timer.
+- **Background work during a workout:** a foreground service on each device keeps the running workout alive (ongoing notification with the rest countdown, vibration before and at the end of a rest, automatic end after 3 h). Phone: service type `specialUse`; watch: see the Ongoing Activity in §3.
 - **i18n:** all text in string resources from day one (German and English).
 - **Build variants:**
   - `personal`: includes the FitX bridge, installed locally only.
