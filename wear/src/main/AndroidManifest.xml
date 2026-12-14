@@ -4,6 +4,7 @@
     <uses-feature android:name="android.hardware.type.watch" />
 
     <application
+        android:name=".GymBuddyWearApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -29,6 +30,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Plan catalog, the phone's journal entries and finished sessions. -->
+        <service
+            android:name=".data.WatchSyncListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:host="*" android:pathPrefix="/catalog" android:scheme="wear" />
+                <data android:host="*" android:pathPrefix="/journal" android:scheme="wear" />
+                <data android:host="*" android:pathPrefix="/finished" android:scheme="wear" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

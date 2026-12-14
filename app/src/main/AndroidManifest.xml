@@ -25,6 +25,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Journal entries from the watch (workout started, sets done, ended on the watch). -->
+        <service
+            android:name=".data.sync.PhoneSyncListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/journal"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".workout.WorkoutService"
             android:exported="false"

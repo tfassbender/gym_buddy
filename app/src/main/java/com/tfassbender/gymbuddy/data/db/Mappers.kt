@@ -1,17 +1,12 @@
 package com.tfassbender.gymbuddy.data.db
 
 import com.tfassbender.gymbuddy.domain.Exercise
-import com.tfassbender.gymbuddy.domain.GymBuddyJson
-import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.PlanItem
 import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.SessionExercise
 import com.tfassbender.gymbuddy.domain.SetLog
-import com.tfassbender.gymbuddy.domain.WorkoutJournalEntry
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 // Mapping between Room entities and the :shared domain classes. Repositories use these; the UI only sees domain classes.
 
@@ -91,16 +86,4 @@ fun Session.toRows() = SessionRows(
             )
         }
     },
-)
-
-fun WorkoutJournalEntry.toEntity(): JournalEntryEntity {
-    val payloadJson = GymBuddyJson.encodeToString(JournalEntryPayload.serializer(), payload)
-    // The "type" discriminator written by kotlinx.serialization is the entry type (e.g. "SetCompleted").
-    val type = GymBuddyJson.parseToJsonElement(payloadJson).jsonObject.getValue("type").jsonPrimitive.content
-    return JournalEntryEntity(id, sessionId, device, timestamp, type, payloadJson)
-}
-
-fun JournalEntryEntity.toDomain() = WorkoutJournalEntry(
-    id = id, sessionId = sessionId, device = device, timestamp = timestamp,
-    payload = GymBuddyJson.decodeFromString(JournalEntryPayload.serializer(), payload),
 )

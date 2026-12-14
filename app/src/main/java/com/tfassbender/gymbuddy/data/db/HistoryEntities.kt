@@ -60,16 +60,3 @@ data class SetLogEntity(
     val completedAt: Long?,
     val heartRate: Int?,
 )
-
-/** The journal of a running workout. Deleted once the session is stored (data-model.md D11). */
-@Entity(tableName = "workout_journal_entry", indices = [Index("sessionId")])
-data class JournalEntryEntity(
-    @PrimaryKey val id: String,
-    val sessionId: String,
-    val device: Device,
-    val timestamp: Long,
-    /** Entry type (e.g. "SetCompleted"), also contained in [payload]; a column of its own for queries. */
-    val type: String,
-    /** The serialized JournalEntryPayload. */
-    val payload: String,
-)

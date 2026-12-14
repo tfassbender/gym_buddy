@@ -6,6 +6,9 @@ import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
 import com.tfassbender.gymbuddy.data.repo.PlanRepository
 import com.tfassbender.gymbuddy.data.repo.WorkoutRepository
 import com.tfassbender.gymbuddy.data.settings.SettingsRepository
+import com.tfassbender.gymbuddy.data.sync.CatalogPublisher
+import com.tfassbender.gymbuddy.sync.DataLayerSync
+import com.tfassbender.gymbuddy.sync.JournalSync
 import com.tfassbender.gymbuddy.domain.IdGenerator
 
 /**
@@ -19,5 +22,10 @@ class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
     val exerciseRepository: ExerciseRepository by lazy { ExerciseRepository(database.exerciseDao()) }
     val planRepository: PlanRepository by lazy { PlanRepository(database.planDao()) }
-    val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database, ids) }
+    /** Phone <-> watch sync over the Wearable Data Layer. */
+    val sync: JournalSync by lazy { DataLayerSync(context) }
+    val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database, ids, sync) }
+    val catalogPublisher: CatalogPublisher by lazy {
+        CatalogPublisher(exerciseRepository, planRepository, settingsRepository, sync)
+    }
 }

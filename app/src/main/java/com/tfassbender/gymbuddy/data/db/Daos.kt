@@ -110,30 +110,3 @@ interface SessionDao {
         insertSets(sets)
     }
 }
-
-@Dao
-interface JournalDao {
-
-    @Query("SELECT * FROM workout_journal_entry WHERE sessionId = :sessionId ORDER BY timestamp, id")
-    fun observe(sessionId: String): Flow<List<JournalEntryEntity>>
-
-    /** All entries of all sessions in the journal (normally only the running workout). */
-    @Query("SELECT * FROM workout_journal_entry ORDER BY timestamp, id")
-    fun observeAll(): Flow<List<JournalEntryEntity>>
-
-    @Query("SELECT * FROM workout_journal_entry ORDER BY timestamp, id")
-    suspend fun getAll(): List<JournalEntryEntity>
-
-    @Query("SELECT * FROM workout_journal_entry WHERE sessionId = :sessionId ORDER BY timestamp, id")
-    suspend fun getBySession(sessionId: String): List<JournalEntryEntity>
-
-    @Query("SELECT DISTINCT sessionId FROM workout_journal_entry")
-    suspend fun getSessionIds(): List<String>
-
-    /** Duplicates (same id, e.g. received twice from the watch) are ignored. */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(entries: List<JournalEntryEntity>)
-
-    @Query("DELETE FROM workout_journal_entry WHERE sessionId = :sessionId")
-    suspend fun deleteSession(sessionId: String)
-}

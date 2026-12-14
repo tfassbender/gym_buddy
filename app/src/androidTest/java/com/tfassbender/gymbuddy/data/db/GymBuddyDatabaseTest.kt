@@ -16,6 +16,8 @@ import com.tfassbender.gymbuddy.domain.SessionExercise
 import com.tfassbender.gymbuddy.domain.SetLog
 import com.tfassbender.gymbuddy.domain.SetValues
 import com.tfassbender.gymbuddy.domain.WorkoutJournalEntry
+import com.tfassbender.gymbuddy.sync.journal.toDomain
+import com.tfassbender.gymbuddy.sync.journal.toEntity
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals

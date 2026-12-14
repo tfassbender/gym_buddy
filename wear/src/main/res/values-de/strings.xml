@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="no_plans_yet">Öffne die App auf dem Handy, um deine Pläne einzurichten.</string>
+    <string name="workout_free">Freies Training</string>
+    <string name="workout_set_of">Satz %1$d von %2$d</string>
+    <string name="workout_set_done">Satz fertig</string>
+    <string name="workout_all_done">Alle Übungen erledigt</string>
+    <string name="workout_end">Beenden</string>
 </resources>

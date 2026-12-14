@@ -1,0 +1,42 @@
+package com.tfassbender.gymbuddy.data.sync
+
+import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
+import com.tfassbender.gymbuddy.data.repo.PlanRepository
+import com.tfassbender.gymbuddy.data.settings.SettingsRepository
+import com.tfassbender.gymbuddy.domain.PlanCatalog
+import com.tfassbender.gymbuddy.sync.JournalSync
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+/**
+ * Sends the plans and exercises to the watch whenever they change (plan.md §5: the phone owns all
+ * data, the watch keeps a read-only copy). Runs while the app process lives; the Data Layer delivers
+ * the latest catalog when the watch connects.
+ */
+class CatalogPublisher(
+    private val exercises: ExerciseRepository,
+    private val plans: PlanRepository,
+    private val settings: SettingsRepository,
+    private val sync: JournalSync,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    @OptIn(FlowPreview::class)
+    fun start(scope: CoroutineScope) {
+        scope.launch {
+            combine(exercises.allExercises, plans.activePlans, settings.settings) { allExercises, activePlans, appSettings ->
+                // All exercises (archived ones too): plans may still use archived exercises.
+                Triple(allExercises, activePlans, appSettings.planUpdateMode)
+            }
+                .distinctUntilChanged()
+                // +/- taps in the plan editor change the plan many times in a row; send only the result.
+                .debounce(1_000)
+                .collect { (allExercises, activePlans, mode) ->
+                    sync.publishCatalog(PlanCatalog(allExercises, activePlans, mode, createdAt = clock()))
+                }
+        }
+    }
+}

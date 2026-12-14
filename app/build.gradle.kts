@@ -103,6 +103,8 @@ ksp {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":sync"))
+    implementation(libs.play.services.wearable)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
