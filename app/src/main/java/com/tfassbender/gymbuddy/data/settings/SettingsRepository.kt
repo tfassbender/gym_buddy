@@ -1,0 +1,76 @@
+package com.tfassbender.gymbuddy.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.tfassbender.gymbuddy.domain.AppSettings
+import com.tfassbender.gymbuddy.domain.PlanUpdateMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** The user settings in DataStore. Missing keys fall back to the defaults in [AppSettings]. */
+class SettingsRepository(context: Context) {
+    private val dataStore = context.settingsDataStore
+
+    val settings: Flow<AppSettings> = dataStore.data.map { it.toSettings() }
+
+    suspend fun current(): AppSettings = settings.first()
+
+    /** Applies [change] to the current settings and stores the result. */
+    suspend fun update(change: (AppSettings) -> AppSettings) {
+        dataStore.edit { prefs -> prefs.write(change(prefs.toSettings())) }
+    }
+
+    private fun Preferences.toSettings(): AppSettings {
+        val defaults = AppSettings()
+        return AppSettings(
+            weightStepG = this[Keys.WEIGHT_STEP_G] ?: defaults.weightStepG,
+            defaultSets = this[Keys.DEFAULT_SETS] ?: defaults.defaultSets,
+            defaultReps = this[Keys.DEFAULT_REPS] ?: defaults.defaultReps,
+            restBetweenSetsSec = this[Keys.REST_BETWEEN_SETS_SEC] ?: defaults.restBetweenSetsSec,
+            restBetweenExercisesSec = this[Keys.REST_BETWEEN_EXERCISES_SEC] ?: defaults.restBetweenExercisesSec,
+            restBetweenExercisesEnabled = this[Keys.REST_BETWEEN_EXERCISES_ENABLED] ?: defaults.restBetweenExercisesEnabled,
+            restWarningSec = this[Keys.REST_WARNING_SEC] ?: defaults.restWarningSec,
+            planUpdateMode = this[Keys.PLAN_UPDATE_MODE]
+                ?.let { name -> PlanUpdateMode.entries.firstOrNull { it.name == name } }
+                ?: defaults.planUpdateMode,
+            keepScreenOn = this[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
+            heartRateEnabled = this[Keys.HEART_RATE_ENABLED] ?: defaults.heartRateEnabled,
+        )
+    }
+
+    private fun MutablePreferences.write(settings: AppSettings) {
+        this[Keys.WEIGHT_STEP_G] = settings.weightStepG
+        this[Keys.DEFAULT_SETS] = settings.defaultSets
+        this[Keys.DEFAULT_REPS] = settings.defaultReps
+        this[Keys.REST_BETWEEN_SETS_SEC] = settings.restBetweenSetsSec
+        this[Keys.REST_BETWEEN_EXERCISES_SEC] = settings.restBetweenExercisesSec
+        this[Keys.REST_BETWEEN_EXERCISES_ENABLED] = settings.restBetweenExercisesEnabled
+        this[Keys.REST_WARNING_SEC] = settings.restWarningSec
+        this[Keys.PLAN_UPDATE_MODE] = settings.planUpdateMode.name
+        this[Keys.KEEP_SCREEN_ON] = settings.keepScreenOn
+        this[Keys.HEART_RATE_ENABLED] = settings.heartRateEnabled
+    }
+
+    private object Keys {
+        val WEIGHT_STEP_G = intPreferencesKey("weightStepDefaultG")
+        val DEFAULT_SETS = intPreferencesKey("defaultSets")
+        val DEFAULT_REPS = intPreferencesKey("defaultReps")
+        val REST_BETWEEN_SETS_SEC = intPreferencesKey("restBetweenSetsSec")
+        val REST_BETWEEN_EXERCISES_SEC = intPreferencesKey("restBetweenExercisesSec")
+        val REST_BETWEEN_EXERCISES_ENABLED = booleanPreferencesKey("restBetweenExercisesEnabled")
+        val REST_WARNING_SEC = intPreferencesKey("restWarningSec")
+        val PLAN_UPDATE_MODE = stringPreferencesKey("planUpdateMode")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keepScreenOn")
+        val HEART_RATE_ENABLED = booleanPreferencesKey("heartRateEnabled")
+    }
+}

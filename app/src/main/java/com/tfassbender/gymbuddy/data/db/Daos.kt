@@ -15,6 +15,9 @@ interface ExerciseDao {
     fun observeActive(): Flow<List<ExerciseEntity>>
 
     @Query("SELECT * FROM exercise")
+    fun observeAll(): Flow<List<ExerciseEntity>>
+
+    @Query("SELECT * FROM exercise")
     suspend fun getAll(): List<ExerciseEntity>
 
     @Query("SELECT * FROM exercise WHERE id = :id")
@@ -47,6 +50,14 @@ interface PlanDao {
 
     @Upsert
     suspend fun upsertSets(sets: List<PlanItemSetEntity>)
+
+    @Query("UPDATE plan SET position = :position WHERE id = :planId")
+    suspend fun setPosition(planId: String, position: Int)
+
+    @Transaction
+    suspend fun updatePositions(positions: List<Pair<String, Int>>) {
+        positions.forEach { (planId, position) -> setPosition(planId, position) }
+    }
 
     @Query("DELETE FROM plan_item WHERE planId = :planId")
     suspend fun deleteItemsOfPlan(planId: String)
