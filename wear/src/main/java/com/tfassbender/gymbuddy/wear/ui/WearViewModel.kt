@@ -90,6 +90,10 @@ class WearViewModel(container: WearContainer) : ViewModel() {
         record(payload)
     }
 
+    /** Answer to "Save to plan?"; the phone applies it when it stores the workout. */
+    fun answerPlanQuestion(sessionExerciseId: String, apply: Boolean) =
+        record(JournalEntryPayload.PlanUpdateDecided(sessionExerciseId, apply))
+
     fun extendRest() = record(JournalEntryPayload.RestExtended(30))
     fun skipRest() = record(JournalEntryPayload.RestSkipped)
     fun pause() = record(JournalEntryPayload.WorkoutPaused)

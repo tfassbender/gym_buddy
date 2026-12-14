@@ -35,4 +35,11 @@
     <string name="end_save">End and save</string>
     <string name="discard">Discard</string>
     <string name="back">Back</string>
+    <string name="plan_question">Save to plan?</string>
+    <string name="answer_yes">Yes</string>
+    <string name="answer_no">No</string>
+    <string name="change_added_sets">+%1$d set(s)</string>
+    <string name="change_removed_sets">−%1$d set(s)</string>
+    <string name="change_added_exercise">New exercise</string>
+    <string name="change_more">%1$s (+%2$d more)</string>
 </resources>

@@ -28,6 +28,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.tfassbender.gymbuddy.domain.Formatting
+import com.tfassbender.gymbuddy.domain.workout.PlanChange
+import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.Rest
 import com.tfassbender.gymbuddy.domain.workout.WorkoutExercise
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
@@ -121,6 +123,35 @@ internal fun PauseScreen(workout: WorkoutState, now: Long, viewModel: WearViewMo
                     Button(onClick = viewModel::resume) { Text(stringResource(R.string.resume)) }
                     FilledTonalButton(onClick = { confirmEnd = true }) { Text(stringResource(R.string.workout_end)) }
                 }
+            }
+        }
+    }
+}
+
+/** "Save to plan?" after leaving an exercise with changes (data-model.md §7), e.g. "35 → 37.5 kg". */
+@Composable
+internal fun PlanQuestionScreen(exercise: WorkoutExercise, viewModel: WearViewModel) {
+    val changes = PlanUpdates.changes(exercise)
+    val first = changes.firstOrNull()
+    val locale = Locale.getDefault()
+    ScreenScaffold {
+        CenteredColumn {
+            Label(stringResource(R.string.plan_question), color = MaterialTheme.colorScheme.primary)
+            Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            val detail = when (first) {
+                is PlanChange.ChangedValues -> "${Formatting.setValues(first.from, locale)} → ${Formatting.setValues(first.to, locale)}"
+                is PlanChange.AddedSets -> stringResource(R.string.change_added_sets, first.count)
+                is PlanChange.RemovedSets -> stringResource(R.string.change_removed_sets, first.count)
+                else -> stringResource(R.string.change_added_exercise)
+            }
+            Text(
+                if (changes.size > 1) stringResource(R.string.change_more, detail, changes.size - 1) else detail,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = { viewModel.answerPlanQuestion(exercise.sessionExerciseId, true) }) { Text(stringResource(R.string.answer_yes)) }
+                FilledTonalButton(onClick = { viewModel.answerPlanQuestion(exercise.sessionExerciseId, false) }) { Text(stringResource(R.string.answer_no)) }
             }
         }
     }

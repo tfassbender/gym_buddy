@@ -34,4 +34,11 @@
     <string name="end_save">Beenden und speichern</string>
     <string name="discard">Verwerfen</string>
     <string name="back">Zurück</string>
+    <string name="plan_question">In den Plan?</string>
+    <string name="answer_yes">Ja</string>
+    <string name="answer_no">Nein</string>
+    <string name="change_added_sets">+%1$d Satz/Sätze</string>
+    <string name="change_removed_sets">−%1$d Satz/Sätze</string>
+    <string name="change_added_exercise">Neue Übung</string>
+    <string name="change_more">%1$s (+%2$d weitere)</string>
 </resources>

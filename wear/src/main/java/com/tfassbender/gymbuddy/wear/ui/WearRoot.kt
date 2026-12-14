@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeText
+import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.wear.GymBuddyWearApp
 import com.tfassbender.gymbuddy.wear.workout.WearWorkoutService
@@ -58,12 +59,15 @@ private fun WorkoutScreens(workout: WorkoutState, isAmbient: Boolean, viewModel:
     val now = rememberNow(isAmbient)
     val rest = workout.activeRest(now)?.takeIf { !workout.isPaused }
     val current = workout.currentExercise
+    val question = PlanUpdates.pendingQuestion(workout)
     // Swipe back (or the back button) pauses instead of closing the app in the middle of a workout;
     // the pause screen offers "End", so pause and end are reachable from every screen.
     BackHandler(enabled = !workout.isPaused && !isAmbient) { viewModel.pause() }
     when {
         isAmbient -> AmbientScreen(workout, now)
         workout.isPaused -> PauseScreen(workout, now, viewModel)
+        // Asked when leaving an exercise with changes; the rest keeps running in the background.
+        question != null -> PlanQuestionScreen(question, viewModel)
         rest != null && rest.afterExercise && current != null -> NextExerciseScreen(workout, current, rest, now, viewModel)
         rest != null -> RestScreen(workout, rest, now, viewModel)
         current == null -> AllDoneScreen(workout, viewModel, onAddExercise)
