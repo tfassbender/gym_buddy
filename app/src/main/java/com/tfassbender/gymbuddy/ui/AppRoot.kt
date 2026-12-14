@@ -2,6 +2,7 @@ package com.tfassbender.gymbuddy.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -22,13 +23,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.tfassbender.gymbuddy.R
+import com.tfassbender.gymbuddy.ui.exercises.ExerciseEditScreen
+import com.tfassbender.gymbuddy.ui.exercises.ExerciseListScreen
+import com.tfassbender.gymbuddy.ui.plans.PlanDetailScreen
+import com.tfassbender.gymbuddy.ui.plans.PlanListScreen
+import com.tfassbender.gymbuddy.ui.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
@@ -36,6 +46,9 @@ import kotlin.reflect.KClass
 @Serializable object ExercisesRoute
 @Serializable object HistoryRoute
 @Serializable object SettingsRoute
+@Serializable data class PlanDetailRoute(val planId: String)
+/** [exerciseId] null = create a new exercise. */
+@Serializable data class ExerciseEditRoute(val exerciseId: String? = null)
 
 /** The four top-level tabs of the bottom bar (mockup phone-01). */
 private enum class TopLevelTab(val route: Any, val routeClass: KClass<*>, @StringRes val label: Int, val icon: ImageVector) {
@@ -49,47 +62,71 @@ private enum class TopLevelTab(val route: Any, val routeClass: KClass<*>, @Strin
 fun AppRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = backStackEntry?.destination
+    val destination = backStackEntry?.destination
+    // Editing an exercise is a full screen with its own save button (mockup phone-03).
+    val showBottomBar = destination?.hasRoute(ExerciseEditRoute::class) != true
 
+    // No insets here: each screen handles the status bar itself (screens with a top bar via their own Scaffold).
     Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                TopLevelTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentDestination?.hasRoute(tab.routeClass) == true,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                // Standard bottom-bar behavior: one back stack per tab, no duplicates.
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        ),
-                    )
-                }
-            }
-        },
+        bottomBar = { if (showBottomBar) BottomBar(navController, destination) },
+        contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
         NavHost(navController, startDestination = PlansRoute, modifier = Modifier.padding(innerPadding)) {
-            composable<PlansRoute> { PlaceholderScreen(R.string.tab_plans) }
-            composable<ExercisesRoute> { PlaceholderScreen(R.string.tab_exercises) }
-            composable<HistoryRoute> { PlaceholderScreen(R.string.tab_history) }
-            composable<SettingsRoute> { PlaceholderScreen(R.string.tab_settings) }
+            composable<PlansRoute> { PlanListScreen(onOpen = { navController.navigate(PlanDetailRoute(it)) }) }
+            composable<PlanDetailRoute> { entry ->
+                PlanDetailScreen(
+                    planId = entry.toRoute<PlanDetailRoute>().planId,
+                    onBack = { navController.popBackStack() },
+                    onCreateExercise = { navController.navigate(ExerciseEditRoute()) },
+                )
+            }
+            composable<ExercisesRoute> {
+                ExerciseListScreen(
+                    onOpen = { navController.navigate(ExerciseEditRoute(it)) },
+                    onCreate = { navController.navigate(ExerciseEditRoute()) },
+                )
+            }
+            composable<ExerciseEditRoute> { entry ->
+                ExerciseEditScreen(entry.toRoute<ExerciseEditRoute>().exerciseId, onDone = { navController.popBackStack() })
+            }
+            composable<HistoryRoute> { PlaceholderScreen(R.string.history_coming) }
+            composable<SettingsRoute> { SettingsScreen() }
         }
     }
 }
 
-/** Stands in for the real screens until milestone 2. */
 @Composable
-private fun PlaceholderScreen(@StringRes title: Int) {
+private fun BottomBar(navController: NavHostController, destination: NavDestination?) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        TopLevelTab.entries.forEach { tab ->
+            NavigationBarItem(
+                // hierarchy: a plan detail opened from the plans tab keeps the tab selected.
+                selected = destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true ||
+                    (tab == TopLevelTab.PLANS && destination?.hasRoute(PlanDetailRoute::class) == true),
+                onClick = {
+                    navController.navigate(tab.route) {
+                        // Standard bottom-bar behavior: one back stack per tab, no duplicates.
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+            )
+        }
+    }
+}
+
+/** Stands in for screens of later milestones. */
+@Composable
+private fun PlaceholderScreen(@StringRes text: Int) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

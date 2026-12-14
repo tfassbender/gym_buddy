@@ -1,9 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Gym Buddy</string>
+    <!-- Heading of the plan list; unlike app_name it has no "(Debug)" suffix. -->
+    <string name="app_title" translatable="false">Gym Buddy</string>
 
+    <!-- Tabs -->
     <string name="tab_plans">Plans</string>
     <string name="tab_exercises">Exercises</string>
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
+    <string name="history_coming">The workout history follows with the first workouts.</string>
+
+    <!-- Common actions -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_more">More</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_increase">Increase</string>
+    <string name="action_decrease">Decrease</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+
+    <!-- Units -->
+    <string name="unit_kg">%1$s kg</string>
+    <string name="unit_kmh">%1$s km/h</string>
+    <string name="unit_percent">%1$s %%</string>
+    <string name="unit_seconds">%1$d s</string>
+
+    <!-- Exercise types and set fields -->
+    <string name="type_strength">Strength</string>
+    <string name="type_cardio">Cardio</string>
+    <string name="type_timed">Timed</string>
+    <string name="field_weight">Weight</string>
+    <string name="field_reps">Reps</string>
+    <string name="field_duration">Time</string>
+    <string name="field_speed">Speed</string>
+    <string name="field_incline">Incline</string>
+
+    <!-- Plans -->
+    <string name="plans_my_plans">My plans</string>
+    <string name="plans_new">New plan</string>
+    <string name="plans_empty">No plans yet. Create your first plan.</string>
+    <string name="plan_name">Name</string>
+    <plurals name="plan_exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <string name="plan_empty">This plan has no exercises yet.</string>
+    <string name="plan_add_exercise">Exercise</string>
+    <string name="plan_pick_exercise">Add exercise</string>
+    <string name="plan_add_set">Set</string>
+    <string name="plan_remove_set">Remove last set</string>
+    <string name="plan_set_number">Set %1$d</string>
+    <string name="plan_rest_summary">Rest: sets %1$d s · exercises %2$s</string>
+    <string name="plan_rest_title">Rest times</string>
+    <string name="rest_off">off</string>
+    <string name="plan_rename">Rename plan</string>
+    <string name="plan_archive">Archive plan</string>
+    <string name="plan_archive_message">The plan disappears from the list. Past workouts keep it in the history.</string>
+    <string name="plan_item_edit">Settings and note</string>
+    <string name="plan_item_remove">Remove from plan</string>
+    <string name="plan_item_note">Note</string>
+    <string name="plan_item_note_hint">e.g. program \"Hill, level 8\"</string>
+    <string name="plan_item_rest">Rest for this exercise</string>
+    <string name="plan_item_rest_after">Rest after this exercise</string>
+    <string name="plan_item_rest_from_plan">From the plan: %1$d s</string>
+
+    <!-- Exercises -->
+    <string name="exercise_new">New exercise</string>
+    <string name="exercise_new_title">New exercise</string>
+    <string name="exercise_edit_title">Edit exercise</string>
+    <string name="exercise_list_empty">No exercises yet.</string>
+    <string name="exercise_name">Name</string>
+    <string name="exercise_name_hint">Pick from the list or type your own name</string>
+    <string name="exercise_type">Type</string>
+    <string name="exercise_weight_step_hint">Used by + / − on phone and watch</string>
+    <string name="exercise_settings">Settings (defaults for new plan items)</string>
+    <string name="exercise_settings_plan">Settings</string>
+    <string name="exercise_info">Info (shown when selected)</string>
+    <string name="exercise_archive">Archive exercise</string>
+    <string name="exercise_archive_message">The exercise disappears from the lists. Plans and history that use it keep it.</string>
+    <string name="setting_add">Add setting</string>
+    <string name="setting_key_hint">e.g. Seat</string>
+    <string name="setting_value_hint">Value</string>
+
+    <!-- Settings -->
+    <string name="settings_workout_defaults">Workout defaults</string>
+    <string name="settings_sets_reps">Sets × reps</string>
+    <string name="label_sets">Sets</string>
+    <string name="label_reps">Reps</string>
+    <string name="settings_weight_step">Weight step</string>
+    <string name="settings_rest_sets">Rest between sets</string>
+    <string name="settings_rest_warning">Warning before rest ends</string>
+    <string name="settings_rest_exercises">Rest between exercises</string>
+    <string name="settings_during_workout">During a workout</string>
+    <string name="settings_plan_update">Save changes to plan</string>
+    <string name="settings_plan_update_hint">When you change weight, reps or sets during a workout:</string>
+    <string name="plan_update_ask">Ask</string>
+    <string name="plan_update_always">Always</string>
+    <string name="plan_update_never">Never</string>
+    <string name="settings_keep_screen_on">Keep screen on</string>
+    <string name="settings_heart_rate">Track heart rate</string>
+    <string name="settings_language_hint">The language follows the system (German / English).</string>
 </resources>

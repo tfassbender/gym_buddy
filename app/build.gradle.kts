@@ -82,8 +82,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    androidResources {
+        // Lets Android offer a per-app language (German / English) in the system settings.
+        generateLocaleConfig = true
+    }
     bundle {
-        // The language can be chosen in the app, so every bundle must contain all languages.
+        // The per-app language can differ from the system's, so every bundle must contain all languages.
         language { enableSplit = false }
     }
     buildFeatures {

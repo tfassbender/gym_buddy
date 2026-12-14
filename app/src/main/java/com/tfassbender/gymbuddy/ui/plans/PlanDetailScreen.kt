@@ -1,0 +1,126 @@
+package com.tfassbender.gymbuddy.ui.plans
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tfassbender.gymbuddy.R
+import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.ui.common.AddButton
+import com.tfassbender.gymbuddy.ui.common.BackTopBar
+import com.tfassbender.gymbuddy.ui.common.EmptyHint
+import com.tfassbender.gymbuddy.ui.common.appViewModel
+
+/** Which dialog or sheet of the plan detail screen is open. */
+internal sealed interface PlanDialog {
+    data object Rename : PlanDialog
+    data object Rest : PlanDialog
+    data object Archive : PlanDialog
+    data object PickExercise : PlanDialog
+    data class EditItem(val itemId: String) : PlanDialog
+}
+
+/** One plan with its exercises and per-set targets (mockup phone-02). Changes are saved immediately. */
+@Composable
+fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () -> Unit) {
+    val viewModel = appViewModel(key = "plan-$planId") {
+        PlanDetailViewModel(planId, it.planRepository, it.exerciseRepository, it.settingsRepository, it.ids)
+    }
+    val plan by viewModel.plan.collectAsStateWithLifecycle()
+    val exercisesById by viewModel.exercisesById.collectAsStateWithLifecycle()
+    val archived by viewModel.archived.collectAsStateWithLifecycle()
+    var dialog by remember { mutableStateOf<PlanDialog?>(null) }
+
+    LaunchedEffect(archived) { if (archived) onBack() }
+    val current = plan ?: return
+
+    Scaffold(
+        // The bottom bar of AppRoot already keeps the content above the navigation bar.
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            BackTopBar(title = current.name, onBack = onBack, actions = { PlanMenu(onSelect = { dialog = it }) })
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { PlanHeaderRow(current, onRest = { dialog = PlanDialog.Rest }, onAdd = { dialog = PlanDialog.PickExercise }) }
+            if (current.items.isEmpty()) item { EmptyHint(stringResource(R.string.plan_empty)) }
+            items(current.items, key = { it.id }) { item ->
+                PlanItemCard(
+                    item = item,
+                    exercise = exercisesById[item.exerciseId],
+                    isFirst = item.position == 0,
+                    isLast = item.position == current.items.lastIndex,
+                    actions = PlanItemActions(
+                        onAddSet = { viewModel.addSet(item.id) },
+                        onRemoveSet = { viewModel.removeLastSet(item.id) },
+                        onAdjust = { setId, field, steps -> viewModel.adjustSet(item.id, setId, field, steps) },
+                        onEdit = { dialog = PlanDialog.EditItem(item.id) },
+                        onMove = { delta -> viewModel.moveItem(item.id, delta) },
+                        onRemove = { viewModel.removeItem(item.id) },
+                    ),
+                )
+            }
+        }
+    }
+    dialog?.let { PlanDialogHost(it, current, viewModel, onCreateExercise, onClose = { dialog = null }) }
+}
+
+@Composable
+private fun PlanHeaderRow(plan: Plan, onRest: () -> Unit, onAdd: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AssistChip(onClick = onRest, label = { Text(restSummary(plan)) }, modifier = Modifier.weight(1f))
+        AddButton(stringResource(R.string.plan_add_exercise), onClick = onAdd)
+    }
+}
+
+@Composable
+private fun restSummary(plan: Plan): String {
+    val exercises = if (plan.restBetweenExercisesSec > 0) {
+        stringResource(R.string.unit_seconds, plan.restBetweenExercisesSec)
+    } else {
+        stringResource(R.string.rest_off)
+    }
+    return stringResource(R.string.plan_rest_summary, plan.restBetweenSetsSec, exercises)
+}
+
+@Composable
+private fun PlanMenu(onSelect: (PlanDialog) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.plan_rename)) }, onClick = { open = false; onSelect(PlanDialog.Rename) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.plan_archive)) }, onClick = { open = false; onSelect(PlanDialog.Archive) })
+        }
+    }
+}

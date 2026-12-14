@@ -1,7 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Tabs -->
     <string name="tab_plans">Pläne</string>
     <string name="tab_exercises">Übungen</string>
     <string name="tab_history">Verlauf</string>
     <string name="tab_settings">Einstellungen</string>
+    <string name="history_coming">Der Trainingsverlauf folgt mit den ersten Trainings.</string>
+
+    <!-- Common actions -->
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_ok">OK</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_more">Mehr</string>
+    <string name="action_remove">Entfernen</string>
+    <string name="action_increase">Erhöhen</string>
+    <string name="action_decrease">Verringern</string>
+    <string name="action_move_up">Nach oben</string>
+    <string name="action_move_down">Nach unten</string>
+
+    <!-- Units -->
+    <string name="unit_kg">%1$s kg</string>
+    <string name="unit_kmh">%1$s km/h</string>
+    <string name="unit_percent">%1$s %%</string>
+    <string name="unit_seconds">%1$d s</string>
+
+    <!-- Exercise types and set fields -->
+    <string name="type_strength">Kraft</string>
+    <string name="type_cardio">Cardio</string>
+    <string name="type_timed">Zeit</string>
+    <string name="field_weight">Gewicht</string>
+    <string name="field_reps">Wdh.</string>
+    <string name="field_duration">Zeit</string>
+    <string name="field_speed">Tempo</string>
+    <string name="field_incline">Steigung</string>
+
+    <!-- Plans -->
+    <string name="plans_my_plans">Meine Pläne</string>
+    <string name="plans_new">Neuer Plan</string>
+    <string name="plans_empty">Noch keine Pläne. Lege deinen ersten Plan an.</string>
+    <string name="plan_name">Name</string>
+    <plurals name="plan_exercise_count">
+        <item quantity="one">%1$d Übung</item>
+        <item quantity="other">%1$d Übungen</item>
+    </plurals>
+    <string name="plan_empty">Dieser Plan hat noch keine Übungen.</string>
+    <string name="plan_add_exercise">Übung</string>
+    <string name="plan_pick_exercise">Übung hinzufügen</string>
+    <string name="plan_add_set">Satz</string>
+    <string name="plan_remove_set">Letzten Satz entfernen</string>
+    <string name="plan_set_number">Satz %1$d</string>
+    <string name="plan_rest_summary">Pause: Sätze %1$d s · Übungen %2$s</string>
+    <string name="plan_rest_title">Pausenzeiten</string>
+    <string name="rest_off">aus</string>
+    <string name="plan_rename">Plan umbenennen</string>
+    <string name="plan_archive">Plan archivieren</string>
+    <string name="plan_archive_message">Der Plan verschwindet aus der Liste. Vergangene Trainings behalten ihn im Verlauf.</string>
+    <string name="plan_item_edit">Einstellungen und Notiz</string>
+    <string name="plan_item_remove">Aus dem Plan entfernen</string>
+    <string name="plan_item_note">Notiz</string>
+    <string name="plan_item_note_hint">z. B. Programm \"Hügel, Stufe 8\"</string>
+    <string name="plan_item_rest">Pause für diese Übung</string>
+    <string name="plan_item_rest_after">Pause nach dieser Übung</string>
+    <string name="plan_item_rest_from_plan">Aus dem Plan: %1$d s</string>
+
+    <!-- Exercises -->
+    <string name="exercise_new">Neue Übung</string>
+    <string name="exercise_new_title">Neue Übung</string>
+    <string name="exercise_edit_title">Übung bearbeiten</string>
+    <string name="exercise_list_empty">Noch keine Übungen.</string>
+    <string name="exercise_name">Name</string>
+    <string name="exercise_name_hint">Aus der Liste wählen oder eigenen Namen eingeben</string>
+    <string name="exercise_type">Art</string>
+    <string name="exercise_weight_step_hint">Für + / − auf Handy und Uhr</string>
+    <string name="exercise_settings">Einstellungen (Vorgaben für neue Planeinträge)</string>
+    <string name="exercise_settings_plan">Einstellungen</string>
+    <string name="exercise_info">Info (wird bei Auswahl angezeigt)</string>
+    <string name="exercise_archive">Übung archivieren</string>
+    <string name="exercise_archive_message">Die Übung verschwindet aus den Listen. Pläne und Verlauf, die sie nutzen, behalten sie.</string>
+    <string name="setting_add">Einstellung hinzufügen</string>
+    <string name="setting_key_hint">z. B. Sitz</string>
+    <string name="setting_value_hint">Wert</string>
+
+    <!-- Settings -->
+    <string name="settings_workout_defaults">Trainingsvorgaben</string>
+    <string name="settings_sets_reps">Sätze × Wiederholungen</string>
+    <string name="label_sets">Sätze</string>
+    <string name="label_reps">Wiederholungen</string>
+    <string name="settings_weight_step">Gewichtsschritt</string>
+    <string name="settings_rest_sets">Pause zwischen Sätzen</string>
+    <string name="settings_rest_warning">Warnung vor Pausenende</string>
+    <string name="settings_rest_exercises">Pause zwischen Übungen</string>
+    <string name="settings_during_workout">Während des Trainings</string>
+    <string name="settings_plan_update">Änderungen in den Plan übernehmen</string>
+    <string name="settings_plan_update_hint">Wenn du im Training Gewicht, Wiederholungen oder Sätze änderst:</string>
+    <string name="plan_update_ask">Fragen</string>
+    <string name="plan_update_always">Immer</string>
+    <string name="plan_update_never">Nie</string>
+    <string name="settings_keep_screen_on">Bildschirm anlassen</string>
+    <string name="settings_heart_rate">Herzfrequenz messen</string>
+    <string name="settings_language_hint">Die Sprache folgt dem System (Deutsch / Englisch).</string>
 </resources>
