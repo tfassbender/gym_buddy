@@ -21,7 +21,7 @@ In development: milestones 1 (foundation), 2 (phone MVP: exercises, plans with p
 - Kotlin, Jetpack Compose (phone), Compose for Wear OS (watch)
 - Room (database), DataStore (settings), kotlinx.serialization (JSON)
 - Wearable Data Layer API for phone ↔ watch sync
-- Modules: `:app` (phone), `:wear` (watch), `:shared` (domain model, sync and export formats)
+- Modules: `:app` (phone), `:wear` (watch), `:shared` (domain model, workout engine, sync and export formats), `:sync` (journal storage and Data Layer sync, used by both apps)
 - Minimum versions: Android 12 (phone), Wear OS 3 (watch)
 
 ## Build and run

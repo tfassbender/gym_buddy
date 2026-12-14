@@ -109,7 +109,8 @@ All values are configurable; these are the defaults.
 - **Modules:**
   - `:app`: phone app
   - `:wear`: watch app
-  - `:shared`: data models, serialization, sync messages, export format
+  - `:shared`: data models, serialization, sync messages, export format, workout engine (plain Kotlin)
+  - `:sync`: Android library used by both apps: the workout journal (Room entity, DAO, logic) and the Data Layer sync
 - **Target devices:** Android 12+ phones (minSdk 31); Wear OS 3+ watches (minSdk 30). Test watch: Samsung Galaxy Watch 9 (40 mm, small round screen).
 - **Storage:**
   - **Room** (SQLite) in the app's private storage holds exercises, plans, sessions and history. It is deleted when the app is uninstalled, which is why backup/restore is part of the MVP.
@@ -142,8 +143,9 @@ All values are configurable; these are the defaults.
 - **Event-based:** every action in a workout is an event: workout started, set finished, weight or reps changed, rest skipped, +30 s, exercise skipped, exercises reordered, paused, resumed, ended.
 - Each event carries a UUID, the session id, a timestamp and the device it came from.
 - **The workout state is computed from the events** (a fold / reduce over the event list). This logic lives in `:shared`, is used by both apps (only the UI differs) and is tested with JUnit5.
-- **Connected:** each event is sent to the other device immediately (`MessageClient`, low latency). Both devices apply the same events and show the same state.
-- **Not connected:** each device stores its events locally and keeps running. After reconnecting, the missing events are exchanged (`DataClient`, reliable delivery); both devices sort by timestamp and rebuild the state.
+- **Transport:** each entry is one *urgent* `DataClient` data item (`/journal/<sessionId>/<entryId>`). While connected it arrives immediately (live mirroring); while not connected each device keeps running on its own, and the Data Layer delivers the missing items after reconnecting (catch-up). Both devices sort by timestamp and rebuild the state. One mechanism instead of `MessageClient` + `DataClient`: urgent data items are fast enough for live mirroring and are delivered reliably.
+- **Finished sessions:** when the phone has stored (or discarded) a session, it writes `/finished/<sessionId>`; both devices delete the journal and its data items. Late entries of a finished session are ignored.
+- **Plans:** the phone writes the plan catalog to `/catalog` whenever plans, exercises or the plan update setting change.
 - **Duplicates** are ignored by event id. **Conflicts** (both devices changed the same set while disconnected): the later event wins.
 - **Recovery** after an app close or restart is the same mechanism: rebuild the state from the stored events.
 - The phone remains the data owner: at the end it stores the final session built from the merged events.
