@@ -96,6 +96,10 @@ interface SessionDao {
     @Query("DELETE FROM session")
     suspend fun deleteAll()
 
+    /** Removes one workout from the history; cascades to its exercises and sets. */
+    @Query("DELETE FROM session WHERE id = :id")
+    suspend fun deleteById(id: String)
+
     @Transaction
     @Query("SELECT * FROM session WHERE id = :id")
     suspend fun getById(id: String): SessionWithExercises?

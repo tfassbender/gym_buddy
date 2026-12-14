@@ -95,6 +95,9 @@ class WorkoutRepository(
 
     suspend fun session(id: String): Session? = sessionDao.getById(id)?.toDomain()
 
+    /** Deletes a stored workout from the history. Plan changes it applied ("Save to plan") stay. */
+    suspend fun deleteSession(id: String) = sessionDao.deleteById(id)
+
     suspend fun lastWeightG(exerciseId: String): Int? = sessionDao.lastWeightG(exerciseId)
 
     /** Stores an ended workout (or drops a discarded one) and tells the watch. Does nothing while it runs. */

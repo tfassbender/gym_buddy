@@ -199,4 +199,7 @@
     <string name="input_hint_incline">Percent, empty = not set</string>
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="history_delete">Delete workout</string>
+    <string name="history_delete_message">This workout is removed from the history for good. Plan changes saved from it stay.</string>
+    <string name="action_delete">Delete</string>
 </resources>

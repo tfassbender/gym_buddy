@@ -1,5 +1,14 @@
 package com.tfassbender.gymbuddy.ui.history
 
+import kotlinx.coroutines.launch
+import com.tfassbender.gymbuddy.ui.common.ConfirmDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,13 +55,21 @@ import kotlinx.coroutines.flow.stateIn
 import java.text.DateFormat
 import java.util.Date
 
-class HistoryViewModel(workouts: WorkoutRepository, exercises: ExerciseRepository) : ViewModel() {
+class HistoryViewModel(private val workouts: WorkoutRepository, exercises: ExerciseRepository) : ViewModel() {
     val sessions: StateFlow<List<Session>?> = workouts.sessions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** All exercises incl. archived ones: history keeps showing exercises that were archived later. */
     val exercisesById: StateFlow<Map<String, Exercise>> = exercises.allExercises
         .map { list -> list.associateBy { it.id } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Deletes the workout, then calls [onDeleted] (e.g. to leave the detail screen). */
+    fun delete(sessionId: String, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            workouts.deleteSession(sessionId)
+            onDeleted()
+        }
+    }
 }
 
 /** All finished workouts, newest first. */
@@ -92,8 +109,18 @@ fun SessionDetailScreen(sessionId: String, onBack: () -> Unit) {
     val viewModel = appViewModel { HistoryViewModel(it.workoutRepository, it.exerciseRepository) }
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val exercises by viewModel.exercisesById.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf(false) }
     val session = sessions?.firstOrNull { it.id == sessionId } ?: return
-    Scaffold(contentWindowInsets = WindowInsets.statusBars, topBar = { BackTopBar(session.title(), onBack) }) { padding ->
+    Scaffold(
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            BackTopBar(session.title(), onBack, actions = {
+                IconButton(onClick = { confirmDelete = true }) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+                }
+            })
+        },
+    ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -101,6 +128,15 @@ fun SessionDetailScreen(sessionId: String, onBack: () -> Unit) {
         ) {
             items(session.exercises, key = { it.id }) { exercise -> SessionExerciseCard(exercise, exercises[exercise.exerciseId]) }
         }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.history_delete),
+            message = stringResource(R.string.history_delete_message),
+            confirmText = stringResource(R.string.action_delete),
+            onConfirm = { confirmDelete = false; viewModel.delete(sessionId, onDeleted = onBack) },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }
 
