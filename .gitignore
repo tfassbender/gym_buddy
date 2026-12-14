@@ -9,3 +9,17 @@ local.properties
 
 # Release signing (see doc/plan.md)
 signing/keystore.properties
+
+# Kotlin
+.kotlin/
+
+# Android build outputs
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
