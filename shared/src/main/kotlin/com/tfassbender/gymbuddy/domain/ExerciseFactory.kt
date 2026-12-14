@@ -27,5 +27,8 @@ object ExerciseFactory {
 }
 
 /** The name shown in the UI: the translated catalog name, or the free-text name. */
-fun Exercise.displayName(language: String): String =
+fun Exercise.displayName(language: String): String = exerciseDisplayName(nameKey, customName, language)
+
+/** Also used for the exercise snapshots of a running workout, which carry the same two name fields. */
+fun exerciseDisplayName(nameKey: String?, customName: String?, language: String): String =
     customName ?: nameKey?.let { ExerciseCatalog.find(it)?.name?.get(language) } ?: nameKey.orEmpty()
