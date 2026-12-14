@@ -25,6 +25,12 @@ interface ExerciseDao {
 
     @Upsert
     suspend fun upsert(exercise: ExerciseEntity)
+
+    @Upsert
+    suspend fun upsertAll(exercises: List<ExerciseEntity>)
+
+    @Query("DELETE FROM exercise")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -59,6 +65,9 @@ interface PlanDao {
         positions.forEach { (planId, position) -> setPosition(planId, position) }
     }
 
+    @Query("DELETE FROM plan")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM plan_item WHERE planId = :planId")
     suspend fun deleteItemsOfPlan(planId: String)
 
@@ -78,6 +87,14 @@ interface SessionDao {
     @Transaction
     @Query("SELECT * FROM session ORDER BY startedAt DESC")
     fun observeAll(): Flow<List<SessionWithExercises>>
+
+    @Transaction
+    @Query("SELECT * FROM session ORDER BY startedAt")
+    suspend fun getAll(): List<SessionWithExercises>
+
+    /** Cascades to the exercises and sets of the sessions. */
+    @Query("DELETE FROM session")
+    suspend fun deleteAll()
 
     @Transaction
     @Query("SELECT * FROM session WHERE id = :id")

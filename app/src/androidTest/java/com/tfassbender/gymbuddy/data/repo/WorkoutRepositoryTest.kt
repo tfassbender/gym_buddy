@@ -4,7 +4,12 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tfassbender.gymbuddy.data.db.GymBuddyDatabase
+import com.tfassbender.gymbuddy.data.db.toDomain
 import com.tfassbender.gymbuddy.data.db.toEntity
+import com.tfassbender.gymbuddy.data.db.toRows
+import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.domain.PlanItem
+import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.AppSettings
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.ExerciseType
@@ -54,13 +59,34 @@ class WorkoutRepositoryTest {
         workouts.record(sessionId, JournalEntryPayload.SetCompleted(added.exercise.sets[0].setId, SetValues.Strength(40_000, 12)))
 
         now += 60_000
-        val session = workouts.end(sessionId)
+        workouts.end(sessionId)
+        assertNotNull(workouts.endedState(sessionId))
+        val session = workouts.save(sessionId, emptyMap())
 
         assertNotNull(session)
         assertNull(workouts.running.first())
         assertTrue(db.journalDao().getAll().isEmpty())
         assertEquals(40_000, workouts.lastWeightG("x1"))
         assertEquals(1, workouts.session(sessionId)?.exercises?.single()?.sets?.count { it.actual != null })
+    }
+
+    @Test
+    fun acceptedChangesAreAppliedToThePlanWhenSaving() = runTest {
+        db.exerciseDao().upsert(legPress.toEntity())
+        val plan = Plan(id = "p1", name = "A", position = 0, items = listOf(
+            PlanItem("i1", "x1", 0, sets = listOf(PlanItemSet("ps1", 1, SetValues.Strength(30_000, 10)))),
+        ))
+        plan.toRows().let { db.planDao().replace(it.plan, it.items, it.sets) }
+        val start = WorkoutStarter.fromPlan(plan, mapOf("x1" to legPress), AppSettings(), IdGenerator { UUID.randomUUID().toString() })
+        val sessionId = workouts.start(start)
+        val exercise = start.exercises.single()
+        workouts.record(sessionId, JournalEntryPayload.SetCompleted(exercise.sets.single().setId, SetValues.Strength(32_500, 10)))
+        workouts.end(sessionId)
+
+        workouts.save(sessionId, mapOf(exercise.sessionExerciseId to true))
+
+        val target = db.planDao().getById("p1")?.toDomain()?.items?.single()?.sets?.single()?.target
+        assertEquals(SetValues.Strength(32_500, 10), target)
     }
 
     @Test

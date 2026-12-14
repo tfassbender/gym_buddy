@@ -9,7 +9,6 @@
     <string name="tab_exercises">Exercises</string>
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
-    <string name="history_coming">The workout history follows with the first workouts.</string>
 
     <!-- Common actions -->
     <string name="action_back">Back</string>
@@ -145,4 +144,46 @@
     <string name="workout_sets_of">%1$d of %2$d</string>
     <string name="workout_done">Done</string>
     <string name="workout_add_first">Add your first exercise</string>
+
+    <!-- Save to plan -->
+    <string name="plan_question">Save to plan?</string>
+    <string name="answer_yes">Yes</string>
+    <string name="answer_no">No</string>
+    <string name="plan_change_values">Set %1$d: %2$s → %3$s</string>
+    <plurals name="plan_change_added_sets">
+        <item quantity="one">+%1$d set</item>
+        <item quantity="other">+%1$d sets</item>
+    </plurals>
+    <plurals name="plan_change_removed_sets">
+        <item quantity="one">−%1$d set</item>
+        <item quantity="other">−%1$d sets</item>
+    </plurals>
+    <string name="plan_change_added_exercise">New exercise in the plan</string>
+    <string name="plan_apply_title">Apply changes to plan?</string>
+    <string name="plan_apply_hint">You did these differently from the plan. Selected changes become the new targets.</string>
+    <plurals name="plan_apply_and_save">
+        <item quantity="one">Apply %1$d change and save</item>
+        <item quantity="other">Apply %1$d changes and save</item>
+    </plurals>
+    <string name="plan_keep_and_save">Save, keep plan as is</string>
+    <string name="workout_save">Save workout</string>
+
+    <!-- History -->
+    <string name="history_empty">No workouts yet.</string>
+    <string name="history_summary">%1$s · %2$d of %3$d sets · %4$s kg</string>
+    <string name="history_skipped">Skipped</string>
+    <string name="history_not_done">not done (%1$s)</string>
+    <string name="history_changed">%1$s (planned %2$s)</string>
+
+    <!-- Backup -->
+    <string name="settings_data">Data</string>
+    <string name="backup">Back up</string>
+    <string name="restore">Restore</string>
+    <string name="restore_confirm">All exercises, plans and workouts on this phone are replaced by the backup.</string>
+    <string name="backup_done">Backup saved.</string>
+    <string name="backup_failed">The backup could not be saved.</string>
+    <string name="restore_done">Backup restored.</string>
+    <string name="restore_unreadable">This file is not a Gym Buddy backup.</string>
+    <string name="restore_newer_version">This backup is from a newer app version. Update the app first.</string>
+    <string name="restore_workout_running">End the running workout before restoring.</string>
 </resources>

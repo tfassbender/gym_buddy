@@ -125,14 +125,19 @@ class WorkoutViewModel(
     fun pause() = record(JournalEntryPayload.WorkoutPaused)
     fun resume() = record(JournalEntryPayload.WorkoutResumed)
 
+    /** Ends the workout; the end screen then asks open "Save to plan?" questions and stores it. */
     fun end() {
         val sessionId = workout?.sessionId ?: return
         leaving = true
         viewModelScope.launch {
-            val session = workouts.end(sessionId)
-            _exit.value = session?.let { WorkoutExit.Ended(it.id) } ?: WorkoutExit.Gone
+            workouts.end(sessionId)
+            _exit.value = WorkoutExit.Ended(sessionId)
         }
     }
+
+    /** Answer to "Save to plan?" for an exercise the user has left. */
+    fun answerPlanQuestion(sessionExerciseId: String, apply: Boolean) =
+        record(JournalEntryPayload.PlanUpdateDecided(sessionExerciseId, apply))
 
     fun discard() {
         val sessionId = workout?.sessionId ?: return

@@ -5,7 +5,6 @@
     <string name="tab_exercises">Übungen</string>
     <string name="tab_history">Verlauf</string>
     <string name="tab_settings">Einstellungen</string>
-    <string name="history_coming">Der Trainingsverlauf folgt mit den ersten Trainings.</string>
 
     <!-- Common actions -->
     <string name="action_back">Zurück</string>
@@ -141,4 +140,46 @@
     <string name="workout_sets_of">%1$d von %2$d</string>
     <string name="workout_done">Fertig</string>
     <string name="workout_add_first">Füge deine erste Übung hinzu</string>
+
+    <!-- Save to plan -->
+    <string name="plan_question">In den Plan übernehmen?</string>
+    <string name="answer_yes">Ja</string>
+    <string name="answer_no">Nein</string>
+    <string name="plan_change_values">Satz %1$d: %2$s → %3$s</string>
+    <plurals name="plan_change_added_sets">
+        <item quantity="one">+%1$d Satz</item>
+        <item quantity="other">+%1$d Sätze</item>
+    </plurals>
+    <plurals name="plan_change_removed_sets">
+        <item quantity="one">−%1$d Satz</item>
+        <item quantity="other">−%1$d Sätze</item>
+    </plurals>
+    <string name="plan_change_added_exercise">Neue Übung im Plan</string>
+    <string name="plan_apply_title">Änderungen in den Plan übernehmen?</string>
+    <string name="plan_apply_hint">Das hast du anders gemacht als geplant. Ausgewählte Änderungen werden die neuen Vorgaben.</string>
+    <plurals name="plan_apply_and_save">
+        <item quantity="one">%1$d Änderung übernehmen und speichern</item>
+        <item quantity="other">%1$d Änderungen übernehmen und speichern</item>
+    </plurals>
+    <string name="plan_keep_and_save">Speichern, Plan nicht ändern</string>
+    <string name="workout_save">Training speichern</string>
+
+    <!-- History -->
+    <string name="history_empty">Noch keine Trainings.</string>
+    <string name="history_summary">%1$s · %2$d von %3$d Sätzen · %4$s kg</string>
+    <string name="history_skipped">Übersprungen</string>
+    <string name="history_not_done">nicht gemacht (%1$s)</string>
+    <string name="history_changed">%1$s (geplant %2$s)</string>
+
+    <!-- Backup -->
+    <string name="settings_data">Daten</string>
+    <string name="backup">Sichern</string>
+    <string name="restore">Wiederherstellen</string>
+    <string name="restore_confirm">Alle Übungen, Pläne und Trainings auf diesem Handy werden durch die Sicherung ersetzt.</string>
+    <string name="backup_done">Sicherung gespeichert.</string>
+    <string name="backup_failed">Die Sicherung konnte nicht gespeichert werden.</string>
+    <string name="restore_done">Sicherung wiederhergestellt.</string>
+    <string name="restore_unreadable">Diese Datei ist keine Gym-Buddy-Sicherung.</string>
+    <string name="restore_newer_version">Diese Sicherung stammt aus einer neueren App-Version. Aktualisiere zuerst die App.</string>
+    <string name="restore_workout_running">Beende das laufende Training vor dem Wiederherstellen.</string>
 </resources>

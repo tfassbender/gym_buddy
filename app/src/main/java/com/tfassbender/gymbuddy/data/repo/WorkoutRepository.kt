@@ -9,6 +9,7 @@ import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.WorkoutJournalEntry
+import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.SessionBuilder
 import com.tfassbender.gymbuddy.domain.workout.WorkoutEngine
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
@@ -17,6 +18,7 @@ import com.tfassbender.gymbuddy.sync.NoSync
 import com.tfassbender.gymbuddy.sync.WorkoutJournal
 import com.tfassbender.gymbuddy.sync.journal.toDomain
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Workouts on the phone, the data owner: the shared journal plus the history. When a workout ends
@@ -31,6 +33,7 @@ class WorkoutRepository(
 ) {
     private val journalDao = database.journalDao()
     private val sessionDao = database.sessionDao()
+    private val planDao = database.planDao()
     private val journal = WorkoutJournal(journalDao, sync, ids, Device.PHONE, clock)
 
     /** The running workout, started on the phone or on the watch. */
@@ -42,11 +45,27 @@ class WorkoutRepository(
         journal.record(sessionId, payload)
     }
 
-    /** Ends the workout and stores it in the history. Returns the stored session (null if nothing was stored). */
-    suspend fun end(sessionId: String): Session? {
+    /**
+     * Ends the workout. It is stored by [save] after the end screen (open "Save to plan?" questions);
+     * if the app is closed before, the next start stores it with the open questions answered "no".
+     */
+    suspend fun end(sessionId: String) {
         journal.record(sessionId, JournalEntryPayload.WorkoutEnded())
+    }
+
+    /** The state of an ended workout that is not stored yet, or null (stored already, or unknown). */
+    suspend fun endedState(sessionId: String): WorkoutState? = journal.state(sessionId)?.takeIf { it.isEnded }
+
+    /** Records the answers from the end screen, then stores the session and applies the accepted plan changes. */
+    suspend fun save(sessionId: String, answers: Map<String, Boolean>): Session? {
+        answers.forEach { (sessionExerciseId, apply) ->
+            journal.record(sessionId, JournalEntryPayload.PlanUpdateDecided(sessionExerciseId, apply))
+        }
         return storeEnded(sessionId)
     }
+
+    /** All stored sessions, newest first (history). */
+    val sessions: Flow<List<Session>> = sessionDao.observeAll().map { list -> list.map { it.toDomain() } }
 
     /** Ends the workout without storing anything (on both devices). */
     suspend fun discard(sessionId: String) {
@@ -88,6 +107,7 @@ class WorkoutRepository(
             if (session != null && sessionDao.getById(session.id) == null) {
                 val rows = session.toRows()
                 sessionDao.insert(rows.session, rows.exercises, rows.sets)
+                applyPlanUpdates(state)
             }
             journalDao.deleteSession(sessionId)
             Result(session)
@@ -95,6 +115,17 @@ class WorkoutRepository(
         sync.publishFinished(sessionId)
         sync.deleteSessionItems(sessionId)
         return stored.session
+    }
+
+    /** "Save to plan?": the phone owns the plan, so accepted changes are applied here (data-model.md §7). */
+    private suspend fun applyPlanUpdates(state: WorkoutState) {
+        val planId = state.planId ?: return
+        val plan = planDao.getById(planId)?.toDomain() ?: return
+        val updated = PlanUpdates.apply(plan, state, ids)
+        if (updated != plan) {
+            val rows = updated.toRows()
+            planDao.replace(rows.plan, rows.items, rows.sets)
+        }
     }
 
     /** Wraps the nullable session, so "not ended" (null result) differs from "discarded" (null session). */

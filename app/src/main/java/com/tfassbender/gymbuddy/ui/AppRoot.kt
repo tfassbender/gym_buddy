@@ -38,6 +38,8 @@ import androidx.navigation.toRoute
 import com.tfassbender.gymbuddy.GymBuddyApp
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.ui.exercises.ExerciseEditScreen
+import com.tfassbender.gymbuddy.ui.history.HistoryScreen
+import com.tfassbender.gymbuddy.ui.history.SessionDetailScreen
 import com.tfassbender.gymbuddy.ui.exercises.ExerciseListScreen
 import com.tfassbender.gymbuddy.ui.plans.PlanDetailScreen
 import com.tfassbender.gymbuddy.ui.plans.PlanListScreen
@@ -54,6 +56,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable data class PlanDetailRoute(val planId: String)
 @Serializable object WorkoutRoute
+@Serializable data class SessionDetailRoute(val sessionId: String)
 @Serializable data class WorkoutEndRoute(val sessionId: String)
 /** [exerciseId] null = create a new exercise. */
 @Serializable data class ExerciseEditRoute(val exerciseId: String? = null)
@@ -116,7 +119,10 @@ fun AppRoot() {
             composable<ExerciseEditRoute> { entry ->
                 ExerciseEditScreen(entry.toRoute<ExerciseEditRoute>().exerciseId, onDone = { navController.popBackStack() })
             }
-            composable<HistoryRoute> { PlaceholderScreen(R.string.history_coming) }
+            composable<HistoryRoute> { HistoryScreen(onOpen = { navController.navigate(SessionDetailRoute(it)) }) }
+            composable<SessionDetailRoute> { entry ->
+                SessionDetailScreen(entry.toRoute<SessionDetailRoute>().sessionId, onBack = { navController.popBackStack() })
+            }
             composable<SettingsRoute> { SettingsScreen() }
         }
     }
@@ -129,7 +135,8 @@ private fun BottomBar(navController: NavHostController, destination: NavDestinat
             NavigationBarItem(
                 // hierarchy: a plan detail opened from the plans tab keeps the tab selected.
                 selected = destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true ||
-                    (tab == TopLevelTab.PLANS && destination?.hasRoute(PlanDetailRoute::class) == true),
+                    (tab == TopLevelTab.PLANS && destination?.hasRoute(PlanDetailRoute::class) == true) ||
+                    (tab == TopLevelTab.HISTORY && destination?.hasRoute(SessionDetailRoute::class) == true),
                 onClick = {
                     navController.navigate(tab.route) {
                         // Standard bottom-bar behavior: one back stack per tab, no duplicates.
@@ -161,13 +168,5 @@ private fun OpenRunningWorkout(navController: NavHostController) {
         val workouts = (context.applicationContext as GymBuddyApp).container.workoutRepository
         workouts.finishStaleWorkouts()
         if (workouts.running.first() != null) navController.navigate(WorkoutRoute) { launchSingleTop = true }
-    }
-}
-
-/** Stands in for screens of later milestones. */
-@Composable
-private fun PlaceholderScreen(@StringRes text: Int) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

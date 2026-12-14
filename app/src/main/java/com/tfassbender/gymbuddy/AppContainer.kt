@@ -1,6 +1,8 @@
 package com.tfassbender.gymbuddy
 
+import android.content.ContentResolver
 import android.content.Context
+import com.tfassbender.gymbuddy.data.backup.BackupRepository
 import com.tfassbender.gymbuddy.data.db.GymBuddyDatabase
 import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
 import com.tfassbender.gymbuddy.data.repo.PlanRepository
@@ -25,6 +27,9 @@ class AppContainer(context: Context) {
     /** Phone <-> watch sync over the Wearable Data Layer. */
     val sync: JournalSync by lazy { DataLayerSync(context) }
     val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database, ids, sync) }
+    val backupRepository: BackupRepository by lazy { BackupRepository(database) }
+    /** For reading and writing backup files the user picked. */
+    val contentResolver: ContentResolver = context.contentResolver
     val catalogPublisher: CatalogPublisher by lazy {
         CatalogPublisher(exerciseRepository, planRepository, settingsRepository, sync)
     }

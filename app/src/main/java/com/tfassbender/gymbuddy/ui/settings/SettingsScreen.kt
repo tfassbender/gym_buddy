@@ -36,7 +36,7 @@ internal enum class SettingsDialog { SETS_REPS, WEIGHT_STEP, REST_SETS, REST_WAR
 /** Settings screen (mockup phone-07). Backup and restore follow in milestone 6. */
 @Composable
 fun SettingsScreen() {
-    val viewModel = appViewModel { SettingsViewModel(it.settingsRepository) }
+    val viewModel = appViewModel { SettingsViewModel(it.settingsRepository, it.backupRepository, it.workoutRepository, it.contentResolver) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var openDialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
 
@@ -50,6 +50,7 @@ fun SettingsScreen() {
         )
         WorkoutDefaults(current, onOpen = { openDialog = it }, onChange = viewModel::update)
         DuringWorkout(current, onOpen = { openDialog = it }, onChange = viewModel::update)
+        DataSection(viewModel)
         Text(
             stringResource(R.string.settings_language_hint),
             style = MaterialTheme.typography.bodySmall,

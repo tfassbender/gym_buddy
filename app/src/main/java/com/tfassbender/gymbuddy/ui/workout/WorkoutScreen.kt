@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.ui.common.appViewModel
 import com.tfassbender.gymbuddy.workout.WorkoutService
@@ -64,6 +65,9 @@ fun WorkoutScreen(onEnded: (String) -> Unit, onGone: () -> Unit) {
         WorkoutProgress(workout)
         workout.activeRest(now)?.takeIf { !workout.isPaused }?.let { rest ->
             RestCard(rest, now, onExtend = viewModel::extendRest, onSkip = viewModel::skipRest)
+        }
+        PlanUpdates.pendingQuestion(workout)?.let { exercise ->
+            PlanQuestionCard(exercise, onAnswer = { apply -> viewModel.answerPlanQuestion(exercise.sessionExerciseId, apply) })
         }
         val current = workout.currentExercise
         if (current != null) {
