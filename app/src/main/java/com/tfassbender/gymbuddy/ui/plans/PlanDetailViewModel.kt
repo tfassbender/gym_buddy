@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
 import com.tfassbender.gymbuddy.data.repo.PlanRepository
+import com.tfassbender.gymbuddy.data.repo.WorkoutRepository
 import com.tfassbender.gymbuddy.data.settings.SettingsRepository
 import com.tfassbender.gymbuddy.domain.AppSettings
 import com.tfassbender.gymbuddy.domain.Exercise
@@ -18,6 +19,7 @@ import com.tfassbender.gymbuddy.domain.moveItem
 import com.tfassbender.gymbuddy.domain.removeItem
 import com.tfassbender.gymbuddy.domain.removeSet
 import com.tfassbender.gymbuddy.domain.updateItem
+import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +40,7 @@ class PlanDetailViewModel(
     private val plans: PlanRepository,
     exercises: ExerciseRepository,
     settingsRepository: SettingsRepository,
+    private val workouts: WorkoutRepository,
     private val ids: IdGenerator,
 ) : ViewModel() {
 
@@ -88,6 +91,19 @@ class PlanDetailViewModel(
     fun adjustSet(itemId: String, setId: String, field: SetField, steps: Int) = editItem(itemId) { item ->
         val weightStep = exercisesById.value[item.exerciseId]?.weightStepG ?: settings.value.weightStepG
         item.adjustSet(setId, field, steps, weightStep)
+    }
+
+    /**
+     * Starts a workout with this plan (after pending saves, so the snapshot has the newest values).
+     * If a workout is already running, that one is continued instead.
+     */
+    fun startWorkout(onStarted: () -> Unit) {
+        val current = _plan.value ?: return
+        viewModelScope.launch {
+            saveLock.withLock { }
+            workouts.start(WorkoutStarter.fromPlan(current, exercisesById.value, settings.value, ids))
+            onStarted()
+        }
     }
 
     /** Archives through the normal edit path, so a pending save cannot bring the plan back. */

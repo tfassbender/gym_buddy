@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.ui.common.AddButton
 import com.tfassbender.gymbuddy.ui.common.EmptyHint
 import com.tfassbender.gymbuddy.ui.common.SectionHeader
@@ -47,9 +49,10 @@ import com.tfassbender.gymbuddy.ui.common.appViewModel
 
 /** The plan list (mockup phone-01). The "next up" card follows with workouts in milestone 3. */
 @Composable
-fun PlanListScreen(onOpen: (String) -> Unit) {
-    val viewModel = appViewModel { PlanListViewModel(it.planRepository, it.settingsRepository, it.ids) }
+fun PlanListScreen(onOpen: (String) -> Unit, onOpenWorkout: () -> Unit) {
+    val viewModel = appViewModel { PlanListViewModel(it.planRepository, it.settingsRepository, it.workoutRepository, it.ids) }
     val plans by viewModel.activePlans.collectAsStateWithLifecycle()
+    val running by viewModel.runningWorkout.collectAsStateWithLifecycle()
     var showCreate by rememberSaveable { mutableStateOf(false) }
     val list = plans ?: return
 
@@ -60,6 +63,12 @@ fun PlanListScreen(onOpen: (String) -> Unit) {
     ) {
         item {
             Text(stringResource(R.string.app_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            WorkoutCard(
+                running = running,
+                onContinue = onOpenWorkout,
+                onStartFree = { viewModel.startFreeWorkout(onOpenWorkout) },
+                modifier = Modifier.padding(top = 16.dp),
+            )
             SectionHeader(stringResource(R.string.plans_my_plans))
         }
         if (list.isEmpty()) item { EmptyHint(stringResource(R.string.plans_empty)) }
@@ -109,6 +118,34 @@ private fun PlanCard(plan: Plan, canMoveUp: Boolean, canMoveDown: Boolean, onCli
                 )
             }
             MoveMenu(canMoveUp, canMoveDown, onMove)
+        }
+    }
+}
+
+/**
+ * Orange card on top (mockup phone-01): continue the running workout, or start a free workout.
+ * Workouts with a plan start from the plan's page.
+ */
+@Composable
+private fun WorkoutCard(running: WorkoutState?, onContinue: () -> Unit, onStartFree: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primary) {
+        Column(Modifier.padding(20.dp)) {
+            val title = when {
+                running == null -> stringResource(R.string.plans_free_workout_title)
+                else -> running.planName ?: stringResource(R.string.workout_free)
+            }
+            Text(
+                stringResource(if (running != null) R.string.workout_running else R.string.plans_start_hint).uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+            Button(
+                onClick = if (running != null) onContinue else onStartFree,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+            ) { Text(stringResource(if (running != null) R.string.workout_continue else R.string.plans_start_free)) }
         }
     }
 }

@@ -41,6 +41,18 @@ fun ExerciseType.label(): String = stringResource(
 
 @Composable
 @ReadOnlyComposable
+fun SetField.label(): String = stringResource(
+    when (this) {
+        SetField.WEIGHT -> R.string.field_weight
+        SetField.REPS -> R.string.field_reps
+        SetField.DURATION -> R.string.field_duration
+        SetField.SPEED -> R.string.field_speed
+        SetField.INCLINE -> R.string.field_incline
+    },
+)
+
+@Composable
+@ReadOnlyComposable
 fun formatKg(weightG: Int): String = stringResource(R.string.unit_kg, Formatting.kilograms(weightG, currentLocale()))
 
 /** "Seat 4 · Handles 2"; settings without a value are left out. */

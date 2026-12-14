@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -48,9 +52,9 @@ internal sealed interface PlanDialog {
 
 /** One plan with its exercises and per-set targets (mockup phone-02). Changes are saved immediately. */
 @Composable
-fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () -> Unit) {
+fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () -> Unit, onWorkoutStarted: () -> Unit) {
     val viewModel = appViewModel(key = "plan-$planId") {
-        PlanDetailViewModel(planId, it.planRepository, it.exerciseRepository, it.settingsRepository, it.ids)
+        PlanDetailViewModel(planId, it.planRepository, it.exerciseRepository, it.settingsRepository, it.workoutRepository, it.ids)
     }
     val plan by viewModel.plan.collectAsStateWithLifecycle()
     val exercisesById by viewModel.exercisesById.collectAsStateWithLifecycle()
@@ -65,6 +69,14 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             BackTopBar(title = current.name, onBack = onBack, actions = { PlanMenu(onSelect = { dialog = it }) })
+        },
+        bottomBar = {
+            if (current.items.isNotEmpty()) {
+                Button(
+                    onClick = { viewModel.startWorkout(onWorkoutStarted) },
+                    modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
+                ) { Text(stringResource(R.string.workout_start), style = MaterialTheme.typography.titleMedium) }
+            }
         },
     ) { padding ->
         LazyColumn(

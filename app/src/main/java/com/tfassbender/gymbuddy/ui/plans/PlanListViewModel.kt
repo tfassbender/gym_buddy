@@ -3,10 +3,13 @@ package com.tfassbender.gymbuddy.ui.plans
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tfassbender.gymbuddy.data.repo.PlanRepository
+import com.tfassbender.gymbuddy.data.repo.WorkoutRepository
 import com.tfassbender.gymbuddy.data.settings.SettingsRepository
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.newPlan
+import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
+import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -15,8 +18,20 @@ import kotlinx.coroutines.launch
 class PlanListViewModel(
     private val plans: PlanRepository,
     private val settingsRepository: SettingsRepository,
+    private val workouts: WorkoutRepository,
     private val ids: IdGenerator,
 ) : ViewModel() {
+
+    val runningWorkout: StateFlow<WorkoutState?> =
+        workouts.running.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Starts a workout without a plan; exercises are added as you go. */
+    fun startFreeWorkout(onStarted: () -> Unit) {
+        viewModelScope.launch {
+            workouts.start(WorkoutStarter.freeWorkout(settingsRepository.current()))
+            onStarted()
+        }
+    }
 
     val activePlans: StateFlow<List<Plan>?> =
         plans.activePlans.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

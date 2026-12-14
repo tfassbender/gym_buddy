@@ -26,6 +26,9 @@ private val DarkColors = darkColorScheme(
     onPrimaryContainer = GymBuddyColors.Orange,
     secondary = GymBuddyColors.Orange,
     onSecondary = Color.Black,
+    // Tonal buttons (+/-, pause) are dark grey, not the default purple tint.
+    secondaryContainer = GymBuddyColors.SurfaceHigh,
+    onSecondaryContainer = GymBuddyColors.TextPrimary,
     background = GymBuddyColors.Background,
     onBackground = GymBuddyColors.TextPrimary,
     surface = GymBuddyColors.Background,

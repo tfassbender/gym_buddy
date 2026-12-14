@@ -18,10 +18,12 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -33,20 +35,26 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.tfassbender.gymbuddy.GymBuddyApp
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.ui.exercises.ExerciseEditScreen
 import com.tfassbender.gymbuddy.ui.exercises.ExerciseListScreen
 import com.tfassbender.gymbuddy.ui.plans.PlanDetailScreen
 import com.tfassbender.gymbuddy.ui.plans.PlanListScreen
 import com.tfassbender.gymbuddy.ui.settings.SettingsScreen
-import kotlinx.serialization.Serializable
+import com.tfassbender.gymbuddy.ui.workout.WorkoutEndScreen
+import com.tfassbender.gymbuddy.ui.workout.WorkoutScreen
 import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
 
 @Serializable object PlansRoute
 @Serializable object ExercisesRoute
 @Serializable object HistoryRoute
 @Serializable object SettingsRoute
 @Serializable data class PlanDetailRoute(val planId: String)
+@Serializable object WorkoutRoute
+@Serializable data class WorkoutEndRoute(val sessionId: String)
 /** [exerciseId] null = create a new exercise. */
 @Serializable data class ExerciseEditRoute(val exerciseId: String? = null)
 
@@ -63,8 +71,10 @@ fun AppRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    // Editing an exercise is a full screen with its own save button (mockup phone-03).
-    val showBottomBar = destination?.hasRoute(ExerciseEditRoute::class) != true
+    // Full screens without the bottom bar: editing an exercise (own save button) and the workout itself.
+    val showBottomBar = listOf(ExerciseEditRoute::class, WorkoutRoute::class, WorkoutEndRoute::class)
+        .none { destination?.hasRoute(it) == true }
+    OpenRunningWorkout(navController)
 
     // No insets here: each screen handles the status bar itself (screens with a top bar via their own Scaffold).
     Scaffold(
@@ -72,12 +82,29 @@ fun AppRoot() {
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
         NavHost(navController, startDestination = PlansRoute, modifier = Modifier.padding(innerPadding)) {
-            composable<PlansRoute> { PlanListScreen(onOpen = { navController.navigate(PlanDetailRoute(it)) }) }
+            composable<PlansRoute> {
+                PlanListScreen(
+                    onOpen = { navController.navigate(PlanDetailRoute(it)) },
+                    onOpenWorkout = { navController.navigate(WorkoutRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<WorkoutRoute> {
+                WorkoutScreen(
+                    onEnded = { sessionId ->
+                        navController.navigate(WorkoutEndRoute(sessionId)) { popUpTo(PlansRoute) }
+                    },
+                    onGone = { navController.popBackStack(PlansRoute, inclusive = false) },
+                )
+            }
+            composable<WorkoutEndRoute> { entry ->
+                WorkoutEndScreen(entry.toRoute<WorkoutEndRoute>().sessionId, onDone = { navController.popBackStack(PlansRoute, inclusive = false) })
+            }
             composable<PlanDetailRoute> { entry ->
                 PlanDetailScreen(
                     planId = entry.toRoute<PlanDetailRoute>().planId,
                     onBack = { navController.popBackStack() },
                     onCreateExercise = { navController.navigate(ExerciseEditRoute()) },
+                    onWorkoutStarted = { navController.navigate(WorkoutRoute) { popUpTo(PlansRoute) } },
                 )
             }
             composable<ExercisesRoute> {
@@ -120,6 +147,20 @@ private fun BottomBar(navController: NavHostController, destination: NavDestinat
                 ),
             )
         }
+    }
+}
+
+/**
+ * Recovery: when the app starts while a workout is running (closed, killed or restarted), it opens
+ * the workout right away. Forgotten workouts are ended first (3 h without input).
+ */
+@Composable
+private fun OpenRunningWorkout(navController: NavHostController) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        val workouts = (context.applicationContext as GymBuddyApp).container.workoutRepository
+        workouts.finishStaleWorkouts()
+        if (workouts.running.first() != null) navController.navigate(WorkoutRoute) { launchSingleTop = true }
     }
 }
 

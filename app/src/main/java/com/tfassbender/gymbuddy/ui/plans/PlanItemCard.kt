@@ -114,7 +114,7 @@ private fun SetRow(set: PlanItemSet, type: ExerciseType, onAdjust: (SetField, In
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             fields.forEach { field ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SetLabel(fieldLabel(field))
+                    SetLabel(field.label())
                     FieldStepper(set, field, onAdjust, Modifier.weight(1f))
                 }
             }
@@ -136,17 +136,6 @@ private fun FieldStepper(set: PlanItemSet, field: SetField, onAdjust: (SetField,
         modifier = modifier,
     )
 }
-
-@Composable
-private fun fieldLabel(field: SetField): String = stringResource(
-    when (field) {
-        SetField.WEIGHT -> R.string.field_weight
-        SetField.REPS -> R.string.field_reps
-        SetField.DURATION -> R.string.field_duration
-        SetField.SPEED -> R.string.field_speed
-        SetField.INCLINE -> R.string.field_incline
-    },
-)
 
 @Composable
 private fun ItemMenu(isFirst: Boolean, isLast: Boolean, actions: PlanItemActions) {

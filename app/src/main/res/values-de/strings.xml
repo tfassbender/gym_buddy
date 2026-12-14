@@ -101,4 +101,44 @@
     <string name="settings_keep_screen_on">Bildschirm anlassen</string>
     <string name="settings_heart_rate">Herzfrequenz messen</string>
     <string name="settings_language_hint">Die Sprache folgt dem System (Deutsch / Englisch).</string>
+
+    <!-- Workout -->
+    <string name="notification_channel_workout">Laufendes Training</string>
+    <string name="plans_start_hint">Jetzt trainieren</string>
+    <string name="plans_free_workout_title">Freies Training oder ein Plan unten</string>
+    <string name="plans_start_free">Freies Training starten</string>
+    <string name="workout_start">Training starten</string>
+    <string name="workout_running">Training läuft</string>
+    <string name="workout_continue">Training fortsetzen</string>
+    <string name="workout_free">Freies Training</string>
+    <string name="workout_header">%1$s · Übung %2$d von %3$d</string>
+    <string name="workout_pause">Pause</string>
+    <string name="workout_resume">Weiter</string>
+    <string name="workout_paused">Pausiert</string>
+    <string name="workout_end">Ende</string>
+    <string name="workout_end_title">Training beenden?</string>
+    <string name="workout_end_message">Im Verlauf speichern oder verwerfen.</string>
+    <string name="workout_end_save">Beenden und speichern</string>
+    <string name="workout_discard">Verwerfen</string>
+    <string name="workout_set_of">Satz %1$d von %2$d</string>
+    <string name="workout_finish_set">Satz fertig</string>
+    <string name="workout_finish_set_rest">Satz fertig · %1$d s Pause</string>
+    <string name="workout_add_set">+ Satz</string>
+    <string name="workout_remove_set">− Satz</string>
+    <string name="workout_skip_exercise">Übung überspringen</string>
+    <string name="workout_do_now">Jetzt machen</string>
+    <string name="workout_rest">Pause</string>
+    <string name="workout_rest_exercise">Pause vor der nächsten Übung</string>
+    <string name="workout_rest_extend">+30 s</string>
+    <string name="workout_rest_skip">Überspringen</string>
+    <string name="workout_up_next">Als Nächstes</string>
+    <string name="workout_all_done">Alle Übungen erledigt</string>
+    <string name="workout_notification_set">%1$s · Satz %2$d von %3$d</string>
+    <string name="workout_done_title">Training fertig</string>
+    <string name="workout_stat_duration">Dauer</string>
+    <string name="workout_stat_sets">Sätze</string>
+    <string name="workout_stat_volume">Volumen</string>
+    <string name="workout_sets_of">%1$d von %2$d</string>
+    <string name="workout_done">Fertig</string>
+    <string name="workout_add_first">Füge deine erste Übung hinzu</string>
 </resources>

@@ -105,4 +105,44 @@
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_heart_rate">Track heart rate</string>
     <string name="settings_language_hint">The language follows the system (German / English).</string>
+
+    <!-- Workout -->
+    <string name="notification_channel_workout">Running workout</string>
+    <string name="plans_start_hint">Train now</string>
+    <string name="plans_free_workout_title">Free workout or a plan below</string>
+    <string name="plans_start_free">Start free workout</string>
+    <string name="workout_start">Start workout</string>
+    <string name="workout_running">Workout running</string>
+    <string name="workout_continue">Continue workout</string>
+    <string name="workout_free">Free workout</string>
+    <string name="workout_header">%1$s · exercise %2$d of %3$d</string>
+    <string name="workout_pause">Pause</string>
+    <string name="workout_resume">Resume</string>
+    <string name="workout_paused">Paused</string>
+    <string name="workout_end">End</string>
+    <string name="workout_end_title">End workout?</string>
+    <string name="workout_end_message">Save it in the history, or discard it.</string>
+    <string name="workout_end_save">End and save</string>
+    <string name="workout_discard">Discard</string>
+    <string name="workout_set_of">Set %1$d of %2$d</string>
+    <string name="workout_finish_set">Finish set</string>
+    <string name="workout_finish_set_rest">Finish set · rest %1$d s</string>
+    <string name="workout_add_set">+ Set</string>
+    <string name="workout_remove_set">− Set</string>
+    <string name="workout_skip_exercise">Skip exercise</string>
+    <string name="workout_do_now">Do now</string>
+    <string name="workout_rest">Rest</string>
+    <string name="workout_rest_exercise">Rest before the next exercise</string>
+    <string name="workout_rest_extend">+30 s</string>
+    <string name="workout_rest_skip">Skip</string>
+    <string name="workout_up_next">Up next</string>
+    <string name="workout_all_done">All exercises done</string>
+    <string name="workout_notification_set">%1$s · set %2$d of %3$d</string>
+    <string name="workout_done_title">Workout done</string>
+    <string name="workout_stat_duration">Duration</string>
+    <string name="workout_stat_sets">Sets</string>
+    <string name="workout_stat_volume">Volume</string>
+    <string name="workout_sets_of">%1$d of %2$d</string>
+    <string name="workout_done">Done</string>
+    <string name="workout_add_first">Add your first exercise</string>
 </resources>
