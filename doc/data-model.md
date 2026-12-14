@@ -1,6 +1,6 @@
 # Gym Buddy – Data Model Concept
 
-Status: **draft for review**. This document refines the first draft in [plan.md §5 "Data model"](plan.md#data-model) and should be confirmed before implementation starts. All decisions taken during the review are listed in [§9](#9-decisions).
+Status: **confirmed** (2026-12-14). This document refines the first draft in [plan.md §5 "Data model"](plan.md#data-model) and is the basis for the implementation. All decisions taken during the review are listed in [§9](#9-decisions).
 
 ---
 
@@ -501,3 +501,4 @@ Nested (aggregates instead of tables), uses the `:shared` domain classes directl
 | D10 | Weight type | `Int` grams everywhere (domain, Room, JSON); converted to kg only in the UI. |
 | D11 | Journal after the session is built | Deleted on both devices once the phone has stored the session. |
 | D12 | Plan updates from a workout | The user decides per exercise, right after leaving it ("Save to plan?"). Setting `planUpdateMode`: ask (default), always, never. Applied by the phone at the end (see §7 "Plan updates"). |
+| D13 | Dependency injection | Manual wiring (one `AppContainer` per app), no DI framework. |
