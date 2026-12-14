@@ -1,0 +1,11 @@
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Gradle and build output
+.gradle/
+build/
+local.properties
+
+# Release signing (see doc/plan.md)
+signing/keystore.properties
