@@ -358,11 +358,14 @@ Set numbers in the UI and in `SetLog.setNumber` are derived from the order of th
 | `ExerciseAdded` | new `sessionExerciseId`, `exerciseId`, name, type, weight step, settings (the exercise's defaults), position, sets with new `setId`s and targets (default sets × reps, weight from last session or 0) |
 | `RestExtended` | `seconds` (+30) |
 | `RestSkipped` | – |
-| `ExerciseSkipped` | `sessionExerciseId` |
-| `ExercisesReordered` | new order of the remaining `sessionExerciseId`s |
+| `ExerciseSkipped` | `sessionExerciseId`; final for this workout ("Skip today") |
+| `ExercisePostponed` | `sessionExerciseId` ("Machine taken"); see "Postponed exercises" below |
+| `ExercisesReordered` | new order of the remaining `sessionExerciseId`s; the first one becomes the current exercise |
 | `WorkoutPaused` / `WorkoutResumed` | – |
 | `WorkoutEnded` | `auto: Boolean` (`true` = ended automatically, see below) |
 | `PlanUpdateDecided` | `sessionExerciseId`, `apply: Boolean`, `auto: Boolean` (`true` = decided by the setting, not by the user); see "Plan updates" in §7 |
+| `WeightIncreaseDecided` | `sessionExerciseId`, `apply: Boolean`; see "Weight increase" in §7 |
+| `HeartRateRecorded` | list of `time`, `bpm`: what the watch measured since the last entry, averaged per 5 s. Written every minute and right before `WorkoutEnded`. Not a user action, so it does not delay the automatic end; also accepted after the end |
 | `WorkoutDiscarded` | – (nothing is stored in history) |
 
 Why the snapshot in `WorkoutStarted`:
@@ -379,6 +382,18 @@ A `SetValuesChanged` entry is applied to the changed set **and** to the followin
 | 35 kg × 10 / 10 / 10 | set 2 reps → 8 | 10 / 8 / 8 (set 1 is done and stays) |
 
 The rule lives in the fold, so the entry stores only what the user changed and both devices compute the same result.
+
+### Postponed exercises
+"Machine taken" postpones the current exercise; the next one in line that is not postponed comes first. As soon as an exercise is finished, all postponed ones are open again, because their machines may be free by now. If every open exercise was postponed, the round starts again with the first one.
+
+| Exercises A, B, C | Current |
+|---|---|
+| A taken | B |
+| B taken | C |
+| C finished | A |
+| A still taken | B |
+
+"Save to plan?" is not asked for a postponed exercise: the user comes back to it.
 
 ### Free workout
 A workout can start without a plan: `WorkoutStarted` has no plan and an empty exercise list; exercises are added with `ExerciseAdded`. Rest values come from the settings. Plan updates are not offered for free workouts.
@@ -401,7 +416,8 @@ Written by the phone **once**, in one transaction, when it has the `WorkoutEnded
 | `startedOn` | `Device` | |
 | `startedAt` / `endedAt` | Long | |
 | `pausedDurationSec` | Int | Total pause time; active duration = end − start − pause |
-| `avgHeartRate` | Int? | 🔵 |
+| `avgHeartRate` | Int? | Average of the samples; `null` = nothing measured |
+| `heartRateSamples` | List&lt;HeartRateSample&gt; | `time`, `bpm`, one per 5 s. Own table `heart_rate_sample`, loaded only for the detail view and the backup |
 
 ### `SessionExercise`
 | Field | Type | Notes |
@@ -457,6 +473,13 @@ Changes made during a workout (weight, reps, added / removed sets, added exercis
 - The mode is snapshotted in `WorkoutStarted`, so both devices behave the same even if the setting changes during a workout.
 - Not offered for free workouts. The session itself is never changed by a plan update.
 
+### Weight increase ("More weight next time?")
+Progressive overload: when a finished exercise has reached the target, the user is asked whether its weights should be one step higher in the next workout. The running workout is not changed; the number of sets and reps stays the same.
+
+- **Target reached:** at least `defaultSets` done sets with at least `defaultReps` reps and a weight above 0. The target is snapshotted in `WorkoutStarted` (`increaseTarget`, `null` = switched off).
+- **Yes** raises every set of the plan item by the exercise's weight step (for an assisted pull-up, less weight is harder, so it is lowered). Applied by the phone at the end, after "Save to plan?", whose question therefore comes first. No answer = no.
+- Independent of `planUpdateMode`. Not offered for free workouts and exercises added during the workout.
+
 ## 8. Storage per device
 
 | Data | Phone | Watch |
@@ -471,7 +494,7 @@ Simplification compared to plan.md: the watch never builds history entities. It 
 **Watch copy of plans:** since it is read-only and always replaced as a whole, it is stored as one serialized `PlanCatalog` JSON file (exercises + plans with items and sets) instead of Room tables (D9). The watch also needs all exercises (not only those in plans) so it can add exercises during a workout.
 
 ### Settings (DataStore, not entities)
-`weightStepDefaultG`, `defaultSets`, `defaultReps`, `restBetweenSetsSec`, `restBetweenExercisesSec`, `restWarningSec`, `planUpdateMode` (`ASK` / `ALWAYS` / `NEVER`), `keepScreenOn`, `heartRateEnabled`, `language`. Values from plan.md §4. They only provide defaults for new exercises and plans; existing data keeps its own values. Exception: `planUpdateMode` must behave the same on both devices, so it is set on the phone and sent to the watch with the `PlanCatalog`.
+`weightStepDefaultG`, `defaultSets`, `defaultReps`, `restBetweenSetsSec`, `restBetweenExercisesSec`, `restEndVibration`, `askWeightIncrease`, `planUpdateMode` (`ASK` / `ALWAYS` / `NEVER`), `keepScreenOn`, `heartRateEnabled`, `language`. Values from plan.md §4. They only provide defaults for new exercises and plans; existing data keeps its own values. Exception: settings that must behave the same on both devices (`planUpdateMode`, the target, `askWeightIncrease`, `restEndVibration`, `heartRateEnabled`) are set on the phone and sent to the watch with the `PlanCatalog`.
 
 ### Backup / export JSON
 ```json
@@ -502,3 +525,4 @@ Nested (aggregates instead of tables), uses the `:shared` domain classes directl
 | D11 | Journal after the session is built | Deleted on both devices once the phone has stored the session. |
 | D12 | Plan updates from a workout | The user decides per exercise, right after leaving it ("Save to plan?"). Setting `planUpdateMode`: ask (default), always, never. Applied by the phone at the end (see §7 "Plan updates"). |
 | D13 | Dependency injection | Manual wiring (one `AppContainer` per app), no DI framework. |
+| D14 | Heart rate | Stored in the workout journal in batches, so it uses the same offline sync as everything else. |

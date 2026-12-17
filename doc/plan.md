@@ -67,9 +67,11 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 - 🟢 Current exercise: name, set x of y, reps, weight, settings.
 - 🟢 Change reps and weight with +/- buttons (using the exercise's weight step).
 - 🟢 Finish set → rest timer starts automatically, with "+30 s" and "skip".
-- 🟢 Vibration when the rest ends, plus a short warning vibration before (default 10 s).
+- 🟢 Vibration when the rest ends, also with the screen off. The phone only vibrates if no connected watch runs the workout.
 - 🟢 After an exercise with changes: "Save to plan?" with yes / no (unless the setting answers it).
-- 🟢 After the last set: show the next exercise ("next: Beinpresse"). Skip or reorder if its machine is taken.
+- 🟢 After the last set: show the next exercise with its sets and machine settings. "Machine taken" does it later, "Skip today" leaves it out.
+- 🟢 Tapping a plan shows its exercises with a "Start" button, so a wrong tap does not start a workout.
+- 🟢 "More weight next time?" after an exercise that reached the target (can be switched off).
 - 🟢 Pause and end the workout. Swiping back (or the back button) pauses instead of closing the app; the pause screen offers "End" (save or discard).
 - 🟢 Mirrors a workout started on the phone, live while connected.
 - 🟢 Works without the phone: starts workouts from the last synced plans and syncs results back later.
@@ -80,7 +82,7 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
   - Ambient mode support (`AmbientLifecycleObserver`): in ambient mode the app keeps showing a reduced, low-power screen (exercise, set, rest timer) instead of disappearing.
   - It is tied to the workout's foreground service: it starts with the workout and ends with it; without a running workout the normal system behavior applies.
 - 🔵 Screen stays on during a workout (setting, default off).
-- 🔵 Heart rate via Health Services (live and average).
+- 🟢 Heart rate via Health Services, live and recorded for the history (average, lowest, highest and a graph on the phone).
 - 🔵 Protection against accidental touches.
 - ⚪ Tile: "Start plan A / B" and the last workout.
 - ⚪ Complication: rest timer on the watch face.
@@ -94,7 +96,8 @@ All values are configurable; these are the defaults.
 |---|---|
 | Units | kg only (no lbs support) |
 | Weight step per exercise | 2.5 kg |
-| Default sets × reps | 3 × 12 |
+| Target (sets × reps), also the default for new exercises | 3 × 12 |
+| Ask to raise the weight when the target is reached | on |
 | Rest between sets | 90 s |
 | Rest between exercises | 120 s (can be switched off) |
 | Warning vibration before rest ends | 10 s |
@@ -144,6 +147,7 @@ All values are configurable; these are the defaults.
 - Each event carries a UUID, the session id, a timestamp and the device it came from.
 - **The workout state is computed from the events** (a fold / reduce over the event list). This logic lives in `:shared`, is used by both apps (only the UI differs) and is tested with JUnit5.
 - **Transport:** each entry is one *urgent* `DataClient` data item (`/journal/<sessionId>/<entryId>`). While connected it arrives immediately (live mirroring); while not connected each device keeps running on its own, and the Data Layer delivers the missing items after reconnecting (catch-up). Both devices sort by timestamp and rebuild the state. One mechanism instead of `MessageClient` + `DataClient`: urgent data items are fast enough for live mirroring and are delivered reliably.
+- **Rest alerts:** while the watch runs a workout, it writes `/alerts/<sessionId>`. At the end of a rest the phone checks for it (and that a watch is connected) and then leaves the vibration to the watch.
 - **Finished sessions:** when the phone has stored (or discarded) a session, it writes `/finished/<sessionId>`; both devices delete the journal and its data items. Late entries of a finished session are ignored.
 - **Plans:** the phone writes the plan catalog to `/catalog` whenever plans, exercises or the plan update setting change.
 - **Duplicates** are ignored by event id. **Conflicts** (both devices changed the same set while disconnected): the later event wins.
