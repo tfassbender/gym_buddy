@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -16,6 +17,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeText
+import com.tfassbender.gymbuddy.domain.PlanCatalog
 import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.wear.GymBuddyWearApp
@@ -39,13 +41,23 @@ fun WearRoot(isAmbient: Boolean) {
         val workout = running
         when {
             !loaded -> Unit
-            workout == null -> PlanPickScreen(catalog, viewModel)
+            workout == null -> PlanScreens(catalog, viewModel)
             else -> {
                 KeepWorkoutServiceRunning()
                 WorkoutScreens(workout, isAmbient, viewModel)
             }
         }
     }
+}
+
+/** The plan list, or the plan the user tapped with its "Start" button. */
+@Composable
+private fun PlanScreens(catalog: PlanCatalog?, viewModel: WearViewModel) {
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val plan = catalog?.plans?.firstOrNull { it.id == selectedId && !it.archived }
+    BackHandler(enabled = plan != null) { selectedId = null }
+    if (plan == null) PlanPickScreen(catalog, viewModel, onPick = { selectedId = it.id })
+    else PlanStartScreen(plan, catalog.exercises, onStart = { viewModel.start(plan) })
 }
 
 @Composable

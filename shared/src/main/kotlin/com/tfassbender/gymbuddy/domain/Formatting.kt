@@ -10,6 +10,17 @@ object Formatting {
     /** 32500 g -> "32.5" (English) or "32,5" (German); whole kilograms without decimals: "30". */
     fun kilograms(weightG: Int, locale: Locale): String = decimal(weightG / 1000.0, locale)
 
+    /** All sets of an exercise in one short line: "3 × 12 · 30 kg", or "3 × 10–12 · 30–40 kg" if they differ. */
+    fun sets(sets: List<SetValues>, locale: Locale): String {
+        val strength = sets.filterIsInstance<SetValues.Strength>()
+        if (strength.isEmpty()) return sets.firstOrNull()?.let { "${sets.size} × ${setValues(it, locale)}" }.orEmpty()
+        val reps = listOf(strength.minOf { it.reps }, strength.maxOf { it.reps }).distinct().joinToString("–")
+        return "${sets.size} × $reps · ${range(strength.map { it.weightG }, locale)} kg"
+    }
+
+    private fun range(weightsG: List<Int>, locale: Locale): String =
+        listOf(weightsG.min(), weightsG.max()).distinct().joinToString("–") { kilograms(it, locale) }
+
     /** One optional decimal: 6.5 -> "6.5", 8.0 -> "8". */
     fun decimal(value: Double, locale: Locale): String =
         DecimalFormat("0.###", DecimalFormatSymbols.getInstance(locale)).format(value)
