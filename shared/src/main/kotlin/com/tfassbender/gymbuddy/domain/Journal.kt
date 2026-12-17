@@ -34,6 +34,8 @@ sealed interface JournalEntryPayload {
         val restBetweenExercisesSec: Int,
         val planUpdateMode: PlanUpdateMode,
         val exercises: List<WorkoutExerciseSnapshot>,
+        /** Reaching it offers more weight for the next workout; null = never ask (switched off, or an older entry). */
+        val increaseTarget: IncreaseTarget? = null,
     ) : JournalEntryPayload
 
     /** The +/- buttons. Also applies to the following not-done sets with the same value (the "+/- rule"). */
@@ -102,6 +104,11 @@ sealed interface JournalEntryPayload {
         val auto: Boolean = false,
     ) : JournalEntryPayload
 
+    /** "More weight next time?" answer for one exercise that reached the target. */
+    @Serializable
+    @SerialName("WeightIncreaseDecided")
+    data class WeightIncreaseDecided(val sessionExerciseId: String, val apply: Boolean) : JournalEntryPayload
+
     /** Nothing of this workout is stored in history. */
     @Serializable
     @SerialName("WorkoutDiscarded")
@@ -127,6 +134,10 @@ data class WorkoutExerciseSnapshot(
     val restAfterExerciseSec: Int? = null,
     val sets: List<WorkoutSetSnapshot>,
 )
+
+/** The "Target" setting at the start of the workout: at least [sets] sets with at least [reps] reps. */
+@Serializable
+data class IncreaseTarget(val sets: Int, val reps: Int)
 
 @Serializable
 data class WorkoutSetSnapshot(

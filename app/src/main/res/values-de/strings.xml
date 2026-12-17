@@ -84,7 +84,6 @@
 
     <!-- Settings -->
     <string name="settings_workout_defaults">Trainingsvorgaben</string>
-    <string name="settings_sets_reps">Sätze × Wiederholungen</string>
     <string name="label_sets">Sätze</string>
     <string name="label_reps">Wiederholungen</string>
     <string name="settings_weight_step">Gewichtsschritt</string>
@@ -199,6 +198,12 @@
     <string name="action_delete">Löschen</string>
     <string name="workout_skip_exercise">Heute auslassen</string>
     <string name="workout_machine_taken">Gerät belegt</string>
+    <string name="settings_sets_reps">Ziel (Sätze × Wdh.)</string>
+    <string name="settings_sets_reps_hint">Gilt auch für neue Übungen im Plan</string>
+    <string name="settings_ask_weight_increase">Nach mehr Gewicht fragen</string>
+    <string name="settings_ask_weight_increase_hint">Nach einer Übung, die das Ziel von %1$d × %2$d erreicht hat</string>
+    <string name="weight_question">Nächstes Mal mehr Gewicht?</string>
+    <string name="weight_question_hint">Du hast das Ziel von %1$d × %2$d erreicht.</string>
     <plurals name="exercise_add_defaults">
         <item quantity="one">%1$d häufige Übung hinzufügen</item>
         <item quantity="other">%1$d häufige Übungen hinzufügen</item>

@@ -50,6 +50,7 @@ class SettingsRepository(context: Context) {
             planUpdateMode = this[Keys.PLAN_UPDATE_MODE]
                 ?.let { name -> PlanUpdateMode.entries.firstOrNull { it.name == name } }
                 ?: defaults.planUpdateMode,
+            askWeightIncrease = this[Keys.ASK_WEIGHT_INCREASE] ?: defaults.askWeightIncrease,
             keepScreenOn = this[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
             heartRateEnabled = this[Keys.HEART_RATE_ENABLED] ?: defaults.heartRateEnabled,
         )
@@ -64,6 +65,7 @@ class SettingsRepository(context: Context) {
         this[Keys.REST_BETWEEN_EXERCISES_ENABLED] = settings.restBetweenExercisesEnabled
         this[Keys.REST_END_VIBRATION] = settings.restEndVibration
         this[Keys.PLAN_UPDATE_MODE] = settings.planUpdateMode.name
+        this[Keys.ASK_WEIGHT_INCREASE] = settings.askWeightIncrease
         this[Keys.KEEP_SCREEN_ON] = settings.keepScreenOn
         this[Keys.HEART_RATE_ENABLED] = settings.heartRateEnabled
     }
@@ -77,6 +79,7 @@ class SettingsRepository(context: Context) {
         val REST_BETWEEN_EXERCISES_ENABLED = booleanPreferencesKey("restBetweenExercisesEnabled")
         val REST_END_VIBRATION = booleanPreferencesKey("restEndVibration")
         val PLAN_UPDATE_MODE = stringPreferencesKey("planUpdateMode")
+        val ASK_WEIGHT_INCREASE = booleanPreferencesKey("askWeightIncrease")
         val DEFAULT_EXERCISES_HANDLED = booleanPreferencesKey("defaultExercisesHandled")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keepScreenOn")
         val HEART_RATE_ENABLED = booleanPreferencesKey("heartRateEnabled")

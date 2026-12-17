@@ -30,6 +30,7 @@ object WorkoutStarter {
         exercises = plan.items.sortedBy { it.position }.mapNotNull { item ->
             exercisesById[item.exerciseId]?.let { snapshot(item, it, ids) }
         },
+        increaseTarget = settings.increaseTarget,
     )
 
     /** A workout without a plan: no exercises yet, rest values from the settings. */

@@ -32,7 +32,16 @@ class CatalogPublisher(
         scope.launch {
             combine(exercises.allExercises, plans.activePlans, settings.settings) { allExercises, activePlans, appSettings ->
                 // All exercises (archived ones too): plans may still use archived exercises.
-                CatalogContent(allExercises, activePlans, appSettings.planUpdateMode, appSettings.restEndVibration, appSettings.heartRateEnabled)
+                CatalogContent(
+                    exercises = allExercises,
+                    plans = activePlans,
+                    planUpdateMode = appSettings.planUpdateMode,
+                    restEndVibration = appSettings.restEndVibration,
+                    heartRateEnabled = appSettings.heartRateEnabled,
+                    targetSets = appSettings.defaultSets,
+                    targetReps = appSettings.defaultReps,
+                    askWeightIncrease = appSettings.askWeightIncrease,
+                )
             }
                 .distinctUntilChanged()
                 // +/- taps in the plan editor change the plan many times in a row; send only the result.
@@ -45,6 +54,9 @@ class CatalogPublisher(
                             planUpdateMode = content.planUpdateMode,
                             restEndVibration = content.restEndVibration,
                             heartRateEnabled = content.heartRateEnabled,
+                            targetSets = content.targetSets,
+                            targetReps = content.targetReps,
+                            askWeightIncrease = content.askWeightIncrease,
                             createdAt = clock(),
                         ),
                     )
@@ -59,5 +71,8 @@ class CatalogPublisher(
         val planUpdateMode: PlanUpdateMode,
         val restEndVibration: Boolean,
         val heartRateEnabled: Boolean,
+        val targetSets: Int,
+        val targetReps: Int,
+        val askWeightIncrease: Boolean,
     )
 }

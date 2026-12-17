@@ -7,16 +7,17 @@ import com.tfassbender.gymbuddy.data.db.GymBuddyDatabase
 import com.tfassbender.gymbuddy.data.db.toDomain
 import com.tfassbender.gymbuddy.data.db.toEntity
 import com.tfassbender.gymbuddy.data.db.toRows
-import com.tfassbender.gymbuddy.domain.Plan
-import com.tfassbender.gymbuddy.domain.PlanItem
-import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.AppSettings
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.ExerciseType
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
+import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.domain.PlanItem
+import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.SetValues
 import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -27,7 +28,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.UUID
 
 /** Start, record, end and auto-end against a real (in-memory) database. */
 @RunWith(AndroidJUnit4::class)
@@ -43,7 +43,8 @@ class WorkoutRepositoryTest {
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, GymBuddyDatabase::class.java).build()
-        workouts = WorkoutRepository(db, IdGenerator { UUID.randomUUID().toString() }, clock = { now })
+        // The clock ticks with every entry: entries of the same millisecond would be ordered by their random ids.
+        workouts = WorkoutRepository(db, IdGenerator { UUID.randomUUID().toString() }, clock = { now++ })
     }
 
     @After
@@ -106,5 +107,25 @@ class WorkoutRepositoryTest {
 
         assertNull(workouts.running.first())
         assertEquals(1_000_001L, workouts.session(sessionId)?.endedAt)
+    }
+
+    @Test
+    fun anAcceptedWeightIncreaseChangesThePlanButNotTheWorkout() = runTest {
+        db.exerciseDao().upsert(legPress.toEntity())
+        val plan = Plan(id = "p1", name = "A", position = 0, items = listOf(
+            PlanItem("i1", "x1", 0, sets = listOf(PlanItemSet("ps1", 1, SetValues.Strength(30_000, 10)))),
+        ))
+        db.planDao().run { plan.toRows().let { replace(it.plan, it.items, it.sets) } }
+        val start = WorkoutStarter.fromPlan(plan, mapOf("x1" to legPress), AppSettings(defaultSets = 1, defaultReps = 10), IdGenerator { UUID.randomUUID().toString() })
+        val sessionId = workouts.start(start)
+        val exercise = start.exercises.single()
+        workouts.record(sessionId, JournalEntryPayload.SetCompleted(exercise.sets.single().setId, SetValues.Strength(30_000, 10)))
+        workouts.record(sessionId, JournalEntryPayload.WeightIncreaseDecided(exercise.sessionExerciseId, true))
+        workouts.end(sessionId)
+
+        val session = workouts.save(sessionId, emptyMap())
+
+        assertEquals(SetValues.Strength(32_500, 10), db.planDao().getById("p1")?.toDomain()?.items?.single()?.sets?.single()?.target)
+        assertEquals(SetValues.Strength(30_000, 10), session?.exercises?.single()?.sets?.single()?.actual)
     }
 }

@@ -16,6 +16,8 @@ data class PredefinedExercise(
     val name: LocalizedText,
     val type: ExerciseType,
     val settingKeys: List<LocalizedText> = emptyList(),
+    /** The weight helps instead of resisting, so less weight is harder. */
+    val weightIsAssistance: Boolean = false,
 )
 
 /** The predefined exercises (doc/exercise-catalog.md). Not stored in the database; it can change with app updates. */
@@ -54,7 +56,7 @@ object ExerciseCatalog {
         strength("biceps_curl_machine", "Biceps curl machine", "Bizepsmaschine", seatHeight),
         strength("triceps_machine", "Triceps machine", "Trizepsmaschine", seatHeight),
         strength("triceps_pushdown", "Triceps pushdown (cable)", "Trizepsdrücken am Kabelzug", grip),
-        strength("assisted_pull_up", "Assisted pull-up", "Klimmzug mit Unterstützung", LocalizedText("Knee pad", "Kniepolster")),
+        strength("assisted_pull_up", "Assisted pull-up", "Klimmzug mit Unterstützung", LocalizedText("Knee pad", "Kniepolster")).copy(weightIsAssistance = true),
         strength("smith_machine_squat", "Smith machine squat", "Kniebeuge an der Multipresse", LocalizedText("Bar height", "Stangenhöhe")),
         // Free weights
         strength("bench_press", "Bench press", "Bankdrücken", benchAngle),

@@ -44,6 +44,7 @@ import com.tfassbender.gymbuddy.domain.Formatting
 import com.tfassbender.gymbuddy.domain.workout.PlanChange
 import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.Rest
+import com.tfassbender.gymbuddy.domain.workout.WeightIncrease
 import com.tfassbender.gymbuddy.domain.workout.WorkoutExercise
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.wear.R
@@ -209,11 +210,31 @@ internal fun PlanQuestionScreen(exercise: WorkoutExercise, viewModel: WearViewMo
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { viewModel.answerPlanQuestion(exercise.sessionExerciseId, true) }) { Text(stringResource(R.string.answer_yes)) }
-                FilledTonalButton(onClick = { viewModel.answerPlanQuestion(exercise.sessionExerciseId, false) }) { Text(stringResource(R.string.answer_no)) }
-            }
+            YesNo { viewModel.answerPlanQuestion(exercise.sessionExerciseId, it) }
         }
+    }
+}
+
+/** "More weight next time?" after an exercise that reached the target (data-model.md §7), e.g. "30 → 32.5 kg". */
+@Composable
+internal fun WeightQuestionScreen(workout: WorkoutState, exercise: WorkoutExercise, viewModel: WearViewModel) {
+    val change = WeightIncrease.proposal(workout, exercise) ?: return
+    ScreenScaffold {
+        CenteredColumn {
+            Label(stringResource(R.string.target_reached), color = MaterialTheme.colorScheme.primary)
+            Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.weight_question), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            Text(Formatting.weightChange(change, Locale.getDefault()), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            YesNo { viewModel.answerWeightQuestion(exercise.sessionExerciseId, it) }
+        }
+    }
+}
+
+@Composable
+private fun YesNo(onAnswer: (Boolean) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button(onClick = { onAnswer(true) }) { Text(stringResource(R.string.answer_yes)) }
+        FilledTonalButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.answer_no)) }
     }
 }
 

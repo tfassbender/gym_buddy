@@ -43,4 +43,6 @@
     <string name="skip_taken">Machine taken</string>
     <string name="skip_taken_hint">Do it later</string>
     <string name="skip_today">Skip today</string>
+    <string name="target_reached">Target reached</string>
+    <string name="weight_question">More weight next time?</string>
 </resources>

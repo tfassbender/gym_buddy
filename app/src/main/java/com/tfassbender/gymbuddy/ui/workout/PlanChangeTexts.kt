@@ -15,7 +15,9 @@ import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.domain.Formatting
 import com.tfassbender.gymbuddy.domain.workout.PlanChange
 import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
+import com.tfassbender.gymbuddy.domain.workout.WeightIncrease
 import com.tfassbender.gymbuddy.domain.workout.WorkoutExercise
+import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.ui.common.SectionCard
 import com.tfassbender.gymbuddy.ui.common.currentLanguage
 import com.tfassbender.gymbuddy.ui.common.currentLocale
@@ -50,9 +52,28 @@ internal fun PlanQuestionCard(exercise: WorkoutExercise, onAnswer: (Boolean) -> 
         Text(stringResource(R.string.plan_question), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(planChangesText(exercise), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onAnswer(true) }) { Text(stringResource(R.string.answer_yes)) }
-            OutlinedButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.answer_no)) }
-        }
+        YesNo(onAnswer)
+    }
+}
+
+/** "More weight next time?" after an exercise that reached the target (data-model.md §7 "Weight increase"). */
+@Composable
+internal fun WeightQuestionCard(workout: WorkoutState, exercise: WorkoutExercise, onAnswer: (Boolean) -> Unit) {
+    val change = WeightIncrease.proposal(workout, exercise) ?: return
+    val target = workout.increaseTarget ?: return
+    SectionCard {
+        Text(stringResource(R.string.weight_question), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(Formatting.weightChange(change, currentLocale()), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.weight_question_hint, target.sets, target.reps), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        YesNo(onAnswer)
+    }
+}
+
+@Composable
+private fun YesNo(onAnswer: (Boolean) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { onAnswer(true) }) { Text(stringResource(R.string.answer_yes)) }
+        OutlinedButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.answer_no)) }
     }
 }

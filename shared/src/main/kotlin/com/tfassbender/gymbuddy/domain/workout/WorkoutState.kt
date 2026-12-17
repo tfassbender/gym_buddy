@@ -3,6 +3,7 @@ package com.tfassbender.gymbuddy.domain.workout
 import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.ExerciseSetting
 import com.tfassbender.gymbuddy.domain.ExerciseType
+import com.tfassbender.gymbuddy.domain.IncreaseTarget
 import com.tfassbender.gymbuddy.domain.PlanUpdateMode
 import com.tfassbender.gymbuddy.domain.SetValues
 import com.tfassbender.gymbuddy.domain.WorkoutExerciseSnapshot
@@ -94,6 +95,9 @@ data class WorkoutState(
     val endedAuto: Boolean = false,
     val discarded: Boolean = false,
     val planUpdateDecisions: Map<String, Boolean> = emptyMap(),
+    /** See [WeightIncrease]; null = do not ask. */
+    val increaseTarget: IncreaseTarget? = null,
+    val weightIncreaseDecisions: Map<String, Boolean> = emptyMap(),
     val lastEntryAt: Long,
 ) {
     val isFreeWorkout: Boolean get() = planId == null

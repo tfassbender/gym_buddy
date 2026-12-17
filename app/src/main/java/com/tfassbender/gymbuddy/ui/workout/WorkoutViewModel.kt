@@ -152,6 +152,10 @@ class WorkoutViewModel(
     fun answerPlanQuestion(sessionExerciseId: String, apply: Boolean) =
         record(JournalEntryPayload.PlanUpdateDecided(sessionExerciseId, apply))
 
+    /** Answer to "More weight next time?"; applied to the plan when the workout is stored. */
+    fun answerWeightQuestion(sessionExerciseId: String, apply: Boolean) =
+        record(JournalEntryPayload.WeightIncreaseDecided(sessionExerciseId, apply))
+
     fun discard() {
         val sessionId = workout?.sessionId ?: return
         leaving = true

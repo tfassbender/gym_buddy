@@ -14,6 +14,7 @@ import com.tfassbender.gymbuddy.domain.JournalEntryPayload.SetAdded
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.SetCompleted
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.SetRemoved
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.SetValuesChanged
+import com.tfassbender.gymbuddy.domain.JournalEntryPayload.WeightIncreaseDecided
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.WorkoutDiscarded
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.WorkoutEnded
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.WorkoutPaused
@@ -63,6 +64,7 @@ object WorkoutEngine {
         restBetweenSetsSec = payload.restBetweenSetsSec,
         restBetweenExercisesSec = payload.restBetweenExercisesSec,
         planUpdateMode = payload.planUpdateMode,
+        increaseTarget = payload.increaseTarget,
         exercises = payload.exercises.map(WorkoutExercise::from),
         lastEntryAt = entry.timestamp,
     )
@@ -70,8 +72,8 @@ object WorkoutEngine {
     private fun apply(state: WorkoutState, entry: WorkoutJournalEntry): WorkoutState {
         val ts = entry.timestamp
         val payload = entry.payload
-        // After the end only the "Save to plan?" answers still count (they can come from the end screen).
-        if (state.isEnded && payload !is PlanUpdateDecided) return state
+        // After the end only the answers to the questions still count (they can come from the end screen).
+        if (state.isEnded && payload !is PlanUpdateDecided && payload !is WeightIncreaseDecided) return state
         val next = when (payload) {
             is WorkoutStarted -> state // a second start of the same session is ignored
             is SetValuesChanged -> state.changeSetValues(payload)
@@ -89,6 +91,8 @@ object WorkoutEngine {
             is WorkoutEnded -> state.resume(ts).copy(endedAt = ts, endedAuto = payload.auto, rest = null)
             is WorkoutDiscarded -> state.copy(endedAt = ts, discarded = true, rest = null)
             is PlanUpdateDecided -> state.copy(planUpdateDecisions = state.planUpdateDecisions + (payload.sessionExerciseId to payload.apply))
+            is WeightIncreaseDecided ->
+                state.copy(weightIncreaseDecisions = state.weightIncreaseDecisions + (payload.sessionExerciseId to payload.apply))
         }
         return next.withRestFor(state.currentExercise).copy(lastEntryAt = maxOf(state.lastEntryAt, ts))
     }

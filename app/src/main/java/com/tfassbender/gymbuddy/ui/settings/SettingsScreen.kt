@@ -71,7 +71,11 @@ private fun WorkoutDefaults(
 ) {
     SectionHeader(stringResource(R.string.settings_workout_defaults))
     SectionCard {
-        SettingRow(stringResource(R.string.settings_sets_reps), "${settings.defaultSets} × ${settings.defaultReps}") {
+        SettingRow(
+            label = stringResource(R.string.settings_sets_reps),
+            value = "${settings.defaultSets} × ${settings.defaultReps}",
+            hint = stringResource(R.string.settings_sets_reps_hint),
+        ) {
             onOpen(SettingsDialog.SETS_REPS)
         }
         RowDivider()
@@ -109,6 +113,14 @@ private fun DuringWorkout(
             onOpen(SettingsDialog.PLAN_UPDATE)
         }
         RowDivider()
+        SwitchRow(
+            label = stringResource(R.string.settings_ask_weight_increase),
+            checked = settings.askWeightIncrease,
+            hint = stringResource(R.string.settings_ask_weight_increase_hint, settings.defaultSets, settings.defaultReps),
+        ) { on ->
+            onChange { it.copy(askWeightIncrease = on) }
+        }
+        RowDivider()
         SwitchRow(stringResource(R.string.settings_rest_end_vibration), settings.restEndVibration) { on ->
             onChange { it.copy(restEndVibration = on) }
         }
@@ -130,6 +142,7 @@ internal fun seconds(value: Int): String = stringResource(R.string.unit_seconds,
 private fun SettingRow(
     label: String,
     value: String,
+    hint: String? = null,
     trailing: @Composable (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -137,7 +150,7 @@ private fun SettingRow(
         Modifier.clickable(onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        LabelWithHint(label, hint, Modifier.weight(1f).padding(end = 12.dp))
         Text(
             value,
             color = MaterialTheme.colorScheme.primary,
@@ -150,10 +163,18 @@ private fun SettingRow(
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onChange: (Boolean) -> Unit) {
     Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        LabelWithHint(label, hint, Modifier.weight(1f).padding(end = 12.dp))
         AppSwitch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun LabelWithHint(label: String, hint: String?, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 

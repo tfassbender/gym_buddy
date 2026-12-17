@@ -1,5 +1,6 @@
 package com.tfassbender.gymbuddy.domain
 
+import com.tfassbender.gymbuddy.domain.workout.WeightChange
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -17,6 +18,9 @@ object Formatting {
         val reps = listOf(strength.minOf { it.reps }, strength.maxOf { it.reps }).distinct().joinToString("–")
         return "${sets.size} × $reps · ${range(strength.map { it.weightG }, locale)} kg"
     }
+
+    /** "30 → 32.5 kg", or "30–45 → 32.5–47.5 kg" if the sets have different weights. */
+    fun weightChange(change: WeightChange, locale: Locale): String = "${range(change.fromG, locale)} → ${range(change.toG, locale)} kg"
 
     private fun range(weightsG: List<Int>, locale: Locale): String =
         listOf(weightsG.min(), weightsG.max()).distinct().joinToString("–") { kilograms(it, locale) }

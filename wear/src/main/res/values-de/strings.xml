@@ -42,4 +42,6 @@
     <string name="skip_taken">Gerät belegt</string>
     <string name="skip_taken_hint">Später machen</string>
     <string name="skip_today">Heute auslassen</string>
+    <string name="target_reached">Ziel erreicht</string>
+    <string name="weight_question">Nächstes Mal mehr Gewicht?</string>
 </resources>

@@ -11,6 +11,7 @@ import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.WorkoutJournalEntry
 import com.tfassbender.gymbuddy.domain.workout.PlanUpdates
 import com.tfassbender.gymbuddy.domain.workout.SessionBuilder
+import com.tfassbender.gymbuddy.domain.workout.WeightIncrease
 import com.tfassbender.gymbuddy.domain.workout.WorkoutEngine
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.sync.JournalSync
@@ -120,11 +121,11 @@ class WorkoutRepository(
         return stored.session
     }
 
-    /** "Save to plan?": the phone owns the plan, so accepted changes are applied here (data-model.md §7). */
+    /** "Save to plan?" and "More weight next time?": the phone owns the plan, so accepted changes are applied here (data-model.md §7). */
     private suspend fun applyPlanUpdates(state: WorkoutState) {
         val planId = state.planId ?: return
         val plan = planDao.getById(planId)?.toDomain() ?: return
-        val updated = PlanUpdates.apply(plan, state, ids)
+        val updated = WeightIncrease.apply(PlanUpdates.apply(plan, state, ids), state)
         if (updated != plan) {
             val rows = updated.toRows()
             planDao.replace(rows.plan, rows.items, rows.sets)

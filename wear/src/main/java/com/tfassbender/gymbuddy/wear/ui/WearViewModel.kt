@@ -2,7 +2,6 @@ package com.tfassbender.gymbuddy.wear.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tfassbender.gymbuddy.domain.AppSettings
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.Plan
@@ -53,7 +52,7 @@ class WearViewModel(container: WearContainer) : ViewModel() {
     /** Starts a workout from the synced copy of the plan; works without the phone. */
     fun start(plan: Plan) {
         val copy = catalog.value ?: return
-        val payload = WorkoutStarter.fromPlan(plan, copy.exercises.associateBy { it.id }, settings(copy), ids)
+        val payload = WorkoutStarter.fromPlan(plan, copy.exercises.associateBy { it.id }, copy.toSettings(), ids)
         viewModelScope.launch { workouts.start(payload) }
     }
 
@@ -85,6 +84,10 @@ class WearViewModel(container: WearContainer) : ViewModel() {
     fun answerPlanQuestion(sessionExerciseId: String, apply: Boolean) =
         record(JournalEntryPayload.PlanUpdateDecided(sessionExerciseId, apply))
 
+    /** Answer to "More weight next time?"; the phone applies it when it stores the workout. */
+    fun answerWeightQuestion(sessionExerciseId: String, apply: Boolean) =
+        record(JournalEntryPayload.WeightIncreaseDecided(sessionExerciseId, apply))
+
     fun skipRest() = record(JournalEntryPayload.RestSkipped)
     fun pause() = record(JournalEntryPayload.WorkoutPaused)
     fun resume() = record(JournalEntryPayload.WorkoutResumed)
@@ -103,7 +106,4 @@ class WearViewModel(container: WearContainer) : ViewModel() {
         val sessionId = running.value?.sessionId ?: return
         viewModelScope.launch { workouts.record(sessionId, payload) }
     }
-
-    /** The watch has no settings screen: defaults, plus the phone's "Save to plan" mode from the catalog. */
-    private fun settings(copy: PlanCatalog) = AppSettings(planUpdateMode = copy.planUpdateMode)
 }

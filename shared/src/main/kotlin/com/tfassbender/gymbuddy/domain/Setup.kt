@@ -73,5 +73,19 @@ data class PlanCatalog(
     val restEndVibration: Boolean = Defaults.REST_END_VIBRATION,
     /** The phone's "Heart rate" setting: the watch measures heart rate during a workout only if on. */
     val heartRateEnabled: Boolean = Defaults.HEART_RATE_ENABLED,
+    /** The phone's target and "More weight next time?" settings, for workouts started on the watch. */
+    val targetSets: Int = Defaults.SETS,
+    val targetReps: Int = Defaults.REPS,
+    val askWeightIncrease: Boolean = Defaults.ASK_WEIGHT_INCREASE,
     val createdAt: Long,
-)
+) {
+    /** The watch has no settings screen: defaults, plus what the phone sent. */
+    fun toSettings() = AppSettings(
+        defaultSets = targetSets,
+        defaultReps = targetReps,
+        restEndVibration = restEndVibration,
+        planUpdateMode = planUpdateMode,
+        askWeightIncrease = askWeightIncrease,
+        heartRateEnabled = heartRateEnabled,
+    )
+}

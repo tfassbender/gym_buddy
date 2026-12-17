@@ -88,7 +88,6 @@
 
     <!-- Settings -->
     <string name="settings_workout_defaults">Workout defaults</string>
-    <string name="settings_sets_reps">Sets × reps</string>
     <string name="label_sets">Sets</string>
     <string name="label_reps">Reps</string>
     <string name="settings_weight_step">Weight step</string>
@@ -203,6 +202,12 @@
     <string name="action_delete">Delete</string>
     <string name="workout_skip_exercise">Skip today</string>
     <string name="workout_machine_taken">Machine taken</string>
+    <string name="settings_sets_reps">Target (sets × reps)</string>
+    <string name="settings_sets_reps_hint">Also used for new exercises in a plan</string>
+    <string name="settings_ask_weight_increase">Ask to raise the weight</string>
+    <string name="settings_ask_weight_increase_hint">After an exercise that reached the target of %1$d × %2$d</string>
+    <string name="weight_question">More weight next time?</string>
+    <string name="weight_question_hint">You reached the target of %1$d × %2$d.</string>
     <plurals name="exercise_add_defaults">
         <item quantity="one">Add %1$d common exercise</item>
         <item quantity="other">Add %1$d common exercises</item>
