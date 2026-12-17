@@ -198,4 +198,8 @@
     <string name="history_delete">Training löschen</string>
     <string name="history_delete_message">Das Training wird endgültig aus dem Verlauf gelöscht. Daraus übernommene Planänderungen bleiben erhalten.</string>
     <string name="action_delete">Löschen</string>
+    <plurals name="exercise_add_defaults">
+        <item quantity="one">%1$d häufige Übung hinzufügen</item>
+        <item quantity="other">%1$d häufige Übungen hinzufügen</item>
+    </plurals>
 </resources>

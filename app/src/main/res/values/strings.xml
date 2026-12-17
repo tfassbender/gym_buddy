@@ -202,4 +202,8 @@
     <string name="history_delete">Delete workout</string>
     <string name="history_delete_message">This workout is removed from the history for good. Plan changes saved from it stay.</string>
     <string name="action_delete">Delete</string>
+    <plurals name="exercise_add_defaults">
+        <item quantity="one">Add %1$d common exercise</item>
+        <item quantity="other">Add %1$d common exercises</item>
+    </plurals>
 </resources>

@@ -23,6 +23,8 @@ class ExerciseRepository(private val dao: ExerciseDao) {
         dao.upsert(cleaned.toEntity())
     }
 
+    suspend fun saveAll(exercises: List<Exercise>) = dao.upsertAll(exercises.map { it.toEntity() })
+
     /** Exercises are archived instead of deleted, so plans and history keep their references. */
     suspend fun archive(id: String) {
         val exercise = get(id) ?: return

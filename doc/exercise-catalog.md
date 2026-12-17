@@ -81,6 +81,10 @@ The program or level goes into the plan item's note (data-model.md D8), e.g. "Hi
 | `rowing_machine` | Rowing machine | Rudergerät | Damper / Luftklappe |
 | `stair_climber` | Stair climber | Stepper | – |
 
+## Default exercises
+
+On the first start the app creates the most common ones as exercises (`ExerciseCatalog.defaults`): leg press, leg extension, seated leg curl, hip abduction, hip adduction, calf raise, chest press, butterfly, reverse butterfly, shoulder press, lat pulldown, seated row, back extension, ab crunch machine, biceps curl machine, triceps pushdown, bench press, dumbbell curl, plank, treadmill, cross trainer, exercise bike, rowing machine. If there are exercises already, nothing is added; a button in the exercise list offers the missing ones.
+
 ## Open points for the review
 
 1. **Is the list complete and are the names right?** Especially the German names should match what you know from your gym.

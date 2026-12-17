@@ -4,14 +4,15 @@ import android.content.ContentResolver
 import android.content.Context
 import com.tfassbender.gymbuddy.data.backup.BackupRepository
 import com.tfassbender.gymbuddy.data.db.GymBuddyDatabase
+import com.tfassbender.gymbuddy.data.repo.DefaultExercises
 import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
 import com.tfassbender.gymbuddy.data.repo.PlanRepository
 import com.tfassbender.gymbuddy.data.repo.WorkoutRepository
 import com.tfassbender.gymbuddy.data.settings.SettingsRepository
 import com.tfassbender.gymbuddy.data.sync.CatalogPublisher
+import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.sync.DataLayerSync
 import com.tfassbender.gymbuddy.sync.JournalSync
-import com.tfassbender.gymbuddy.domain.IdGenerator
 
 /**
  * Manual dependency wiring: creates the long-lived objects once per process.
@@ -23,6 +24,11 @@ class AppContainer(context: Context) {
     val ids: IdGenerator = IdGenerator.Random
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(context) }
     val exerciseRepository: ExerciseRepository by lazy { ExerciseRepository(database.exerciseDao()) }
+    val defaultExercises: DefaultExercises by lazy {
+        DefaultExercises(exerciseRepository, settingsRepository, ids) {
+            if (context.resources.configuration.locales[0].language == "de") "de" else "en"
+        }
+    }
     val planRepository: PlanRepository by lazy { PlanRepository(database.planDao()) }
     /** Phone <-> watch sync over the Wearable Data Layer. */
     val sync: JournalSync by lazy { DataLayerSync(context) }

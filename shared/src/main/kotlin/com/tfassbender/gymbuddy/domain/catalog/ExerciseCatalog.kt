@@ -84,6 +84,15 @@ object ExerciseCatalog {
 
     private val byKey: Map<String, PredefinedExercise> = all.associateBy { it.key }
 
+    /** What most gyms have: created as exercises on the first start (doc/exercise-catalog.md "Default exercises"). */
+    val defaults: List<PredefinedExercise> = listOf(
+        "leg_press", "leg_extension", "seated_leg_curl", "hip_abduction", "hip_adduction", "calf_raise",
+        "chest_press", "butterfly", "reverse_butterfly", "shoulder_press", "lat_pulldown", "seated_row",
+        "back_extension", "ab_crunch_machine", "biceps_curl_machine", "triceps_pushdown",
+        "bench_press", "dumbbell_curl", "plank",
+        "treadmill", "cross_trainer", "exercise_bike", "rowing_machine",
+    ).map(byKey::getValue)
+
     fun find(key: String): PredefinedExercise? = byKey[key]
 
     private fun strength(key: String, en: String, de: String, vararg settings: LocalizedText) =

@@ -30,6 +30,13 @@ class SettingsRepository(context: Context) {
         dataStore.edit { prefs -> prefs.write(change(prefs.toSettings())) }
     }
 
+    /** Not a setting the user sees: the default exercises were added, or not needed, see DefaultExercises. */
+    suspend fun areDefaultExercisesHandled(): Boolean = dataStore.data.first()[Keys.DEFAULT_EXERCISES_HANDLED] == true
+
+    suspend fun setDefaultExercisesHandled() {
+        dataStore.edit { it[Keys.DEFAULT_EXERCISES_HANDLED] = true }
+    }
+
     private fun Preferences.toSettings(): AppSettings {
         val defaults = AppSettings()
         return AppSettings(
@@ -70,6 +77,7 @@ class SettingsRepository(context: Context) {
         val REST_BETWEEN_EXERCISES_ENABLED = booleanPreferencesKey("restBetweenExercisesEnabled")
         val REST_END_VIBRATION = booleanPreferencesKey("restEndVibration")
         val PLAN_UPDATE_MODE = stringPreferencesKey("planUpdateMode")
+        val DEFAULT_EXERCISES_HANDLED = booleanPreferencesKey("defaultExercisesHandled")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keepScreenOn")
         val HEART_RATE_ENABLED = booleanPreferencesKey("heartRateEnabled")
     }

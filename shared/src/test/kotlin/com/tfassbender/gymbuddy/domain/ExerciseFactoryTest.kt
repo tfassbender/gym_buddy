@@ -1,10 +1,10 @@
 package com.tfassbender.gymbuddy.domain
 
 import com.tfassbender.gymbuddy.domain.catalog.ExerciseCatalog
+import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.Locale
 
 class ExerciseFactoryTest {
 
@@ -53,5 +53,15 @@ class ExerciseFactoryTest {
         assertEquals("32,5 kg × 10", Formatting.setValues(SetValues.Strength(32_500, 10), Locale.GERMAN))
         assertEquals("1:00", Formatting.setValues(SetValues.Timed(60), Locale.ENGLISH))
         assertEquals("20:00 · 6.5 km/h", Formatting.setValues(SetValues.Cardio(1_200, speedKmh = 6.5), Locale.ENGLISH))
+    }
+
+    @Test
+    fun `only default exercises that are missing are created`() {
+        val existing = Exercise(id = "mine", nameKey = "leg_press", type = ExerciseType.STRENGTH, archived = true)
+
+        val missing = ExerciseFactory.missingDefaults(listOf(existing), "en", AppSettings(), ids)
+
+        assertEquals(ExerciseCatalog.defaults.size - 1, missing.size)
+        assertEquals(0, missing.count { it.nameKey == "leg_press" })
     }
 }

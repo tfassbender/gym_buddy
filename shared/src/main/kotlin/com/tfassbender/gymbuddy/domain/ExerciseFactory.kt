@@ -18,6 +18,12 @@ object ExerciseFactory {
         defaultSettings = entry.settingKeys.map { ExerciseSetting(key = it.get(language), value = "") },
     )
 
+    /** The default exercises that are not in [existing] yet (which should include archived ones). */
+    fun missingDefaults(existing: List<Exercise>, language: String, settings: AppSettings, ids: IdGenerator): List<Exercise> {
+        val known = existing.mapNotNull { it.nameKey }.toSet()
+        return ExerciseCatalog.defaults.filter { it.key !in known }.map { fromCatalog(it, language, settings, ids) }
+    }
+
     fun custom(name: String, type: ExerciseType, settings: AppSettings, ids: IdGenerator) = Exercise(
         id = ids.newId(),
         customName = name.trim(),
