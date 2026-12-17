@@ -35,6 +35,9 @@ class WearWorkoutRepository(
     /** Ends the workout; the phone stores it (now or after reconnecting) and then reports it as finished. */
     suspend fun end(sessionId: String) = record(sessionId, JournalEntryPayload.WorkoutEnded())
 
+    /** Tells the phone whether this watch vibrates at the end of a rest. */
+    suspend fun setAlertsActive(sessionId: String, active: Boolean) = sync.setWatchAlerts(sessionId, active)
+
     suspend fun discard(sessionId: String) = record(sessionId, JournalEntryPayload.WorkoutDiscarded)
 
     /** Applies what arrived from the phone: plan catalog, mirrored entries and finished sessions. */

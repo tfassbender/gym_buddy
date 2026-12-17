@@ -79,6 +79,9 @@ class WorkoutRepository(
         journal.receive(entries).forEach { storeEnded(it) }
     }
 
+    /** True if the watch vibrates at the end of a rest, so the phone does not have to. */
+    suspend fun watchHandlesAlerts(sessionId: String): Boolean = sync.hasWatchAlerts(sessionId)
+
     /**
      * Housekeeping on app start and from the workout service: merges what the watch sent while the app
      * was not running, ends forgotten workouts (3 h without input) and stores ended ones.

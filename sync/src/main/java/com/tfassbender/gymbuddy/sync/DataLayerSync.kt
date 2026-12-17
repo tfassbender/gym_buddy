@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataItem
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.NodeClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.tfassbender.gymbuddy.domain.PlanCatalog
@@ -20,6 +21,7 @@ import kotlinx.coroutines.tasks.await
 class DataLayerSync(context: Context) : JournalSync {
 
     private val dataClient: DataClient = Wearable.getDataClient(context.applicationContext)
+    private val nodeClient: NodeClient = Wearable.getNodeClient(context.applicationContext)
 
     override suspend fun publishEntries(entries: List<WorkoutJournalEntry>) = entries.forEach { entry ->
         put(SyncProtocol.journalPath(entry.sessionId, entry.id), SyncProtocol.encodeEntry(entry))
@@ -37,6 +39,19 @@ class DataLayerSync(context: Context) : JournalSync {
         safely(Unit) {
             dataClient.deleteDataItems(anyNode(SyncProtocol.journalSessionPath(sessionId)), DataClient.FILTER_PREFIX).await()
         }
+        setWatchAlerts(sessionId, active = false)
+    }
+
+    override suspend fun setWatchAlerts(sessionId: String, active: Boolean) {
+        val path = SyncProtocol.alertsPath(sessionId)
+        if (active) put(path, ByteArray(0)) else safely(Unit) { dataClient.deleteDataItems(anyNode(path)).await() }
+    }
+
+    override suspend fun hasWatchAlerts(sessionId: String): Boolean = safely(false) {
+        // The item stays readable after the watch is gone (out of range, switched off), so check the connection too.
+        if (nodeClient.connectedNodes.await().isEmpty()) return@safely false
+        val items = dataClient.getDataItems(anyNode(SyncProtocol.alertsPath(sessionId))).await()
+        try { items.count > 0 } finally { items.release() }
     }
 
     override suspend fun allEntries(): List<WorkoutJournalEntry> = safely(emptyList()) {

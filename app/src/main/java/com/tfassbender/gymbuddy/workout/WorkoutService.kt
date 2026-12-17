@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import com.tfassbender.gymbuddy.GymBuddyApp
 import com.tfassbender.gymbuddy.domain.Defaults
@@ -28,6 +29,11 @@ class WorkoutService : Service() {
     private var restAlarmJob: Job? = null
     private var autoEndJob: Job? = null
     private var lastRestKey: Pair<String, Long>? = null
+
+    /** Held during a rest: while the CPU sleeps (screen off), the timer below would not run. */
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GymBuddy:rest").apply { setReferenceCounted(false) }
+    }
 
     private val container get() = (application as GymBuddyApp).container
     private lateinit var notifications: WorkoutNotifications
@@ -53,6 +59,7 @@ class WorkoutService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        wakeLock.release()
         super.onDestroy()
     }
 
@@ -62,18 +69,26 @@ class WorkoutService : Service() {
         scheduleAutoEnd(state)
     }
 
-    /** Vibration at the end of a rest (if switched on); rescheduled when the rest changes. */
+    /**
+     * Vibration at the end of a rest (if switched on); rescheduled when the rest changes. The phone only
+     * vibrates if no watch does: in the gym it is often in a pocket or a locker.
+     */
     private fun scheduleRestAlarms(state: WorkoutState) {
         val rest = state.rest?.takeIf { !state.isPaused }
         val key = rest?.let { state.sessionId to it.endsAt }
         if (key == lastRestKey) return
         lastRestKey = key
         restAlarmJob?.cancel()
+        wakeLock.release()
         if (rest == null) return
+        // Released by its timeout, which leaves enough time to ask for the watch and to vibrate.
+        if (rest.endsAt > now()) wakeLock.acquire(rest.endsAt - now() + WAKE_LOCK_MARGIN_MS)
         restAlarmJob = scope.launch {
             if (rest.endsAt > now()) {
                 delay(rest.endsAt - now())
-                if (container.settingsRepository.current().restEndVibration) Vibrations.restOver(this@WorkoutService)
+                val vibrate = container.settingsRepository.current().restEndVibration &&
+                    !container.workoutRepository.watchHandlesAlerts(state.sessionId)
+                if (vibrate) Vibrations.restOver(this@WorkoutService)
             }
             // The countdown is over: show the next set instead of a rest running below zero.
             notifications.show(state)
@@ -91,6 +106,8 @@ class WorkoutService : Service() {
     private fun now() = System.currentTimeMillis()
 
     companion object {
+        private const val WAKE_LOCK_MARGIN_MS = 5_000L
+
         fun start(context: Context) {
             context.startForegroundService(Intent(context, WorkoutService::class.java))
         }

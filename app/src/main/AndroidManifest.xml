@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Keeps the rest timer running while the screen is off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- enableOnBackInvokedCallback="false": no predictive back animation (the screen shrinking into a
          card on back); back switches to the previous screen immediately, like the other screen changes. -->

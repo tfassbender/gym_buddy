@@ -23,6 +23,12 @@ interface JournalSync {
     /** All journal entries currently in the Data Layer, for catching up after the app was not running. */
     suspend fun allEntries(): List<WorkoutJournalEntry>
 
+    /** Called by the watch: whether it takes care of the rest alerts (vibration) of this workout. */
+    suspend fun setWatchAlerts(sessionId: String, active: Boolean)
+
+    /** Called by the phone: true if the watch takes care of the rest alerts and is connected right now. */
+    suspend fun hasWatchAlerts(sessionId: String): Boolean
+
     suspend fun publishCatalog(catalog: PlanCatalog)
 
     suspend fun catalog(): PlanCatalog?
@@ -35,6 +41,8 @@ object NoSync : JournalSync {
     override suspend fun isFinished(sessionId: String) = false
     override suspend fun deleteSessionItems(sessionId: String) = Unit
     override suspend fun allEntries(): List<WorkoutJournalEntry> = emptyList()
+    override suspend fun setWatchAlerts(sessionId: String, active: Boolean) = Unit
+    override suspend fun hasWatchAlerts(sessionId: String) = false
     override suspend fun publishCatalog(catalog: PlanCatalog) = Unit
     override suspend fun catalog(): PlanCatalog? = null
 }

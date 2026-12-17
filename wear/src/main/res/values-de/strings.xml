@@ -44,4 +44,6 @@
     <string name="skip_today">Heute auslassen</string>
     <string name="target_reached">Ziel erreicht</string>
     <string name="weight_question">Nächstes Mal mehr Gewicht?</string>
+    <string name="workout_on_phone">Training am Handy</string>
+    <string name="workout_on_phone_hint">Tippen für Pausen-Alarme auf der Uhr</string>
 </resources>

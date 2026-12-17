@@ -45,4 +45,6 @@
     <string name="skip_today">Skip today</string>
     <string name="target_reached">Target reached</string>
     <string name="weight_question">More weight next time?</string>
+    <string name="workout_on_phone">Workout on the phone</string>
+    <string name="workout_on_phone_hint">Tap for rest alerts on the watch</string>
 </resources>

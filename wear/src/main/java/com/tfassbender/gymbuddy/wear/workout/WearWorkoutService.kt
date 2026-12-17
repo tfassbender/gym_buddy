@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.wear.ongoing.OngoingActivity
@@ -23,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -40,6 +43,12 @@ class WearWorkoutService : Service() {
     private var restAlarmJob: Job? = null
     private var autoEndJob: Job? = null
     private var lastRestKey: Pair<String, Long>? = null
+    private var sessionId: String? = null
+
+    /** Held during a rest: while the CPU sleeps (screen off), the timer below would not run. */
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GymBuddy:rest").apply { setReferenceCounted(false) }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -47,11 +56,10 @@ class WearWorkoutService : Service() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.workout_running), NotificationManager.IMPORTANCE_LOW),
         )
-        // Type "health" only with the heart rate permission: starting it without throws a SecurityException.
-        val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
-            (if (container.heartRate.hasPermission()) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0)
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, ongoingNotification(null), types)
+        manager.cancel(OPEN_APP_NOTIFICATION_ID)
+        goToForeground(null)
         scope.launch {
+            container.catalogStore.load() // the vibration and heart rate settings, after a restart by the system
             container.workoutRepository.running.collect { state ->
                 if (state == null) {
                     container.heartRate.stop()
@@ -63,18 +71,50 @@ class WearWorkoutService : Service() {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    /** Called again when the app is opened: a service started in the background may only now use the sensor. */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        scope.launch {
+            val state = container.workoutRepository.running.first() ?: return@launch
+            goToForeground(state)
+            updateHeartRate()
+        }
+        return START_STICKY
+    }
+
+    private fun goToForeground(state: WorkoutState?) {
+        val notification = ongoingNotification(state)
+        // Type "health" needs the heart rate permission, which does not count while the app is in the background.
+        if (container.heartRate.hasPermission()) {
+            try {
+                val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
+                return
+            } catch (e: SecurityException) {
+                Log.i(TAG, "No heart rate until the app is opened", e)
+            }
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
         scope.cancel()
-        // The exercise must not outlive the workout, or the sensor keeps running.
-        CoroutineScope(Dispatchers.Main).launch { container.heartRate.stop() }
+        wakeLock.release()
+        CoroutineScope(Dispatchers.Main).launch {
+            // From now on the phone has to vibrate.
+            sessionId?.let { container.workoutRepository.setAlertsActive(it, false) }
+            // The exercise must not outlive the workout, or the sensor keeps running.
+            container.heartRate.stop()
+        }
         super.onDestroy()
     }
 
     private fun onState(state: WorkoutState) {
+        if (sessionId != state.sessionId) {
+            sessionId = state.sessionId
+            scope.launch { container.workoutRepository.setAlertsActive(state.sessionId, true) }
+        }
         updateHeartRate()
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, ongoingNotification(state))
         scheduleRestAlarms(state)
@@ -117,13 +157,19 @@ class WearWorkoutService : Service() {
         if (key == lastRestKey) return
         lastRestKey = key
         restAlarmJob?.cancel()
+        wakeLock.release()
         if (rest == null) return
+        // Released by its timeout, shortly after the vibration.
+        if (rest.endsAt > now()) wakeLock.acquire(rest.endsAt - now() + WAKE_LOCK_MARGIN_MS)
         restAlarmJob = scope.launch {
             if (rest.endsAt > now()) {
                 delay(rest.endsAt - now())
                 // The watch has no settings screen: it follows the phone's setting from the synced catalog.
                 val vibrate = container.catalogStore.catalog.value?.restEndVibration ?: Defaults.REST_END_VIBRATION
-                if (vibrate) Vibrations.restOver(this@WearWorkoutService)
+                if (vibrate) {
+                    Log.i(TAG, "Rest over, vibrating")
+                    Vibrations.restOver(this@WearWorkoutService)
+                }
             }
         }
     }
@@ -148,8 +194,46 @@ class WearWorkoutService : Service() {
         private const val CHANNEL_ID = "workout"
         private const val NOTIFICATION_ID = 1
 
+        private const val TAG = "GymBuddyWorkout"
+        private const val OPEN_APP_CHANNEL_ID = "open_app"
+        private const val OPEN_APP_NOTIFICATION_ID = 2
+        private const val WAKE_LOCK_MARGIN_MS = 5_000L
+
         fun start(context: Context) {
             context.startForegroundService(Intent(context, WearWorkoutService::class.java))
+        }
+
+        /**
+         * For a workout that arrives from the phone while the watch app is closed. If the system does not
+         * allow starting the service from the background, a notification offers to open the app instead.
+         */
+        fun startFromBackground(context: Context) {
+            try {
+                start(context)
+            } catch (e: IllegalStateException) { // ForegroundServiceStartNotAllowedException, new in Android 12
+                Log.i(TAG, "Service start not allowed in the background", e)
+                askToOpenApp(context)
+            }
+        }
+
+        private fun askToOpenApp(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(OPEN_APP_CHANNEL_ID, context.getString(R.string.workout_on_phone), NotificationManager.IMPORTANCE_HIGH),
+            )
+            val openApp = PendingIntent.getActivity(
+                context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(context, OPEN_APP_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.workout_on_phone))
+                .setContentText(context.getString(R.string.workout_on_phone_hint))
+                .setContentIntent(openApp)
+                .setAutoCancel(true)
+                // Every set done on the phone comes through here; alert only for the first one.
+                .setOnlyAlertOnce(true)
+                .build()
+            manager.notify(OPEN_APP_NOTIFICATION_ID, notification)
         }
     }
 }
