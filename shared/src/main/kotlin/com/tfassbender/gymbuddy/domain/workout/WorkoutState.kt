@@ -40,6 +40,8 @@ data class WorkoutExercise(
     val restAfterExerciseSec: Int?,
     val sets: List<WorkoutSet>,
     val skipped: Boolean = false,
+    /** "Machine taken": others come first until one of them is finished. */
+    val postponed: Boolean = false,
     /** The plan sets this exercise started with; a missing one was removed during the workout. */
     val originalPlanItemSetIds: List<String> = sets.mapNotNull { it.planItemSetId },
 ) {
@@ -98,12 +100,33 @@ data class WorkoutState(
     val isPaused: Boolean get() = pausedAt != null
     val isEnded: Boolean get() = endedAt != null
 
-    /** The exercise to train now: the first one in the current order that is not finished. */
-    val currentExercise: WorkoutExercise? get() = exercises.firstOrNull { !it.isFinished }
+    private val openExercises: List<WorkoutExercise> get() = exercises.filter { !it.isFinished }
 
-    /** The unfinished exercises after the current one ("Up next"). */
+    /** The exercise to train now: the first unfinished one in the current order, postponed ones last. */
+    val currentExercise: WorkoutExercise? get() = openExercises.let { open -> open.firstOrNull { !it.postponed } ?: open.firstOrNull() }
+
+    /**
+     * The other unfinished exercises ("Up next"), in order. A postponed one keeps its place, because it
+     * is proposed again as soon as the current exercise is finished.
+     */
     val upcomingExercises: List<WorkoutExercise>
-        get() = exercises.filter { !it.isFinished }.drop(1)
+        get() = currentExercise.let { current -> openExercises.filter { it.sessionExerciseId != current?.sessionExerciseId } }
+
+    /** "Machine taken" only makes sense if there is another exercise to do instead. */
+    val canPostpone: Boolean get() = openExercises.size > 1
+
+    /** New order for [com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExercisesReordered]: this one now, the current one after it. */
+    fun orderDoNow(sessionExerciseId: String): List<String> =
+        (listOfNotNull(sessionExerciseId, currentExercise?.sessionExerciseId) + upcomingExercises.map { it.sessionExerciseId }).distinct()
+
+    /** New order with an upcoming exercise one place later; null if it is the last one already. */
+    fun orderMovedDown(sessionExerciseId: String): List<String>? {
+        val upcoming = upcomingExercises.map { it.sessionExerciseId }
+        val index = upcoming.indexOf(sessionExerciseId)
+        if (index < 0 || index == upcoming.lastIndex) return null
+        val moved = upcoming.toMutableList().apply { add(index + 1, removeAt(index)) }
+        return listOfNotNull(currentExercise?.sessionExerciseId) + moved
+    }
 
     /** All sets are done or skipped (the user may still add more or end the workout). */
     val allDone: Boolean get() = exercises.isNotEmpty() && exercises.all { it.isFinished }

@@ -24,7 +24,6 @@
     <string name="next_set">Als Nächstes: Satz %1$d von %2$d · %3$s</string>
     <string name="next_exercise">Nächste Übung</string>
     <string name="start_now">Los</string>
-    <string name="taken_pick_another">Belegt</string>
     <string name="sets_progress">%1$s · %2$d von %3$d Sätzen</string>
     <string name="end_question">Training beenden?</string>
     <string name="end_save">Beenden und speichern</string>
@@ -39,4 +38,8 @@
     <string name="change_more">%1$s (+%2$d weitere)</string>
     <string name="next_set_short">Satz %1$d/%2$d · %3$s</string>
     <string name="start">Start</string>
+    <string name="skip_exercise">Überspringen</string>
+    <string name="skip_taken">Gerät belegt</string>
+    <string name="skip_taken_hint">Später machen</string>
+    <string name="skip_today">Heute auslassen</string>
 </resources>

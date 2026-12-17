@@ -127,7 +127,6 @@
     <string name="workout_finish_set_rest">Finish set · rest %1$d s</string>
     <string name="workout_add_set">+ Set</string>
     <string name="workout_remove_set">− Set</string>
-    <string name="workout_skip_exercise">Skip exercise</string>
     <string name="workout_do_now">Do now</string>
     <string name="workout_rest">Rest</string>
     <string name="workout_rest_exercise">Rest before the next exercise</string>
@@ -202,6 +201,8 @@
     <string name="history_delete">Delete workout</string>
     <string name="history_delete_message">This workout is removed from the history for good. Plan changes saved from it stay.</string>
     <string name="action_delete">Delete</string>
+    <string name="workout_skip_exercise">Skip today</string>
+    <string name="workout_machine_taken">Machine taken</string>
     <plurals name="exercise_add_defaults">
         <item quantity="one">Add %1$d common exercise</item>
         <item quantity="other">Add %1$d common exercises</item>

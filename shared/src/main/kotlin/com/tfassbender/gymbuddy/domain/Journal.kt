@@ -70,7 +70,12 @@ sealed interface JournalEntryPayload {
     @SerialName("ExerciseSkipped")
     data class ExerciseSkipped(val sessionExerciseId: String) : JournalEntryPayload
 
-    /** The new order of the remaining exercises. */
+    /** "Machine taken": do this exercise later. It is proposed again after another exercise was finished. */
+    @Serializable
+    @SerialName("ExercisePostponed")
+    data class ExercisePostponed(val sessionExerciseId: String) : JournalEntryPayload
+
+    /** The new order of the remaining exercises; the first one becomes the current exercise. */
     @Serializable
     @SerialName("ExercisesReordered")
     data class ExercisesReordered(val sessionExerciseIds: List<String>) : JournalEntryPayload

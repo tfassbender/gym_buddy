@@ -2,11 +2,12 @@ package com.tfassbender.gymbuddy.ui.workout
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,10 +82,14 @@ internal fun CurrentExercise(workout: WorkoutState, exercise: WorkoutExercise, v
                 fontWeight = FontWeight.Bold,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Wraps onto a second line when the texts are too long (German, large font).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { viewModel.addSet(exercise.sessionExerciseId) }) { Text(stringResource(R.string.workout_add_set)) }
             if (exercise.sets.count { !it.isDone } > 1) {
                 TextButton(onClick = { viewModel.removeOpenSet(exercise.sessionExerciseId) }) { Text(stringResource(R.string.workout_remove_set)) }
+            }
+            if (workout.canPostpone) {
+                TextButton(onClick = { viewModel.postpone(exercise.sessionExerciseId) }) { Text(stringResource(R.string.workout_machine_taken)) }
             }
             TextButton(onClick = { viewModel.skipExercise(exercise.sessionExerciseId) }) { Text(stringResource(R.string.workout_skip_exercise)) }
         }

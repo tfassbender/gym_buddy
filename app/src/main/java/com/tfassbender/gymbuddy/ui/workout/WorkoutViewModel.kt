@@ -102,15 +102,22 @@ class WorkoutViewModel(
         record(JournalEntryPayload.SetRemoved(set.setId))
     }
 
+    /** "Skip today": leave the exercise out of this workout. */
     fun skipExercise(sessionExerciseId: String) = record(JournalEntryPayload.ExerciseSkipped(sessionExerciseId))
 
-    /** Moves an unfinished exercise up or down among the unfinished ones (the machine is taken). */
-    fun moveExercise(sessionExerciseId: String, delta: Int) {
-        val open = workout?.exercises?.filter { !it.isFinished }?.map { it.sessionExerciseId } ?: return
-        val from = open.indexOf(sessionExerciseId)
-        val to = from + delta
-        if (from < 0 || to !in open.indices) return
-        record(JournalEntryPayload.ExercisesReordered(open.toMutableList().apply { add(to, removeAt(from)) }))
+    /** "Machine taken": do the exercise later, the next one in line comes first. */
+    fun postpone(sessionExerciseId: String) = record(JournalEntryPayload.ExercisePostponed(sessionExerciseId))
+
+    /** Makes an upcoming exercise the current one. */
+    fun doNow(sessionExerciseId: String) {
+        val order = workout?.orderDoNow(sessionExerciseId) ?: return
+        record(JournalEntryPayload.ExercisesReordered(order))
+    }
+
+    /** Moves an upcoming exercise one place back. */
+    fun moveDown(sessionExerciseId: String) {
+        val order = workout?.orderMovedDown(sessionExerciseId) ?: return
+        record(JournalEntryPayload.ExercisesReordered(order))
     }
 
     fun addExercise(exercise: Exercise) {

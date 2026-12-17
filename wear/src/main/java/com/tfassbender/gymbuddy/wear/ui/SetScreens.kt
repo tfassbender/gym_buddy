@@ -36,20 +36,21 @@ import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.wear.R
 import java.util.Locale
 
-/** The current set with +/- per value and "Set done" (mockup watch-02). Pause and "+ Exercise" below. */
+/** The current set with +/- per value and "Set done" (mockup watch-02). Skip and pause below. */
 @Composable
 internal fun CurrentSetScreen(
     workout: WorkoutState,
     exercise: WorkoutExercise,
     now: Long,
     viewModel: WearViewModel,
+    onSkipExercise: () -> Unit,
 ) {
     val set = exercise.currentSet ?: return
     val bpm by viewModel.heartRate.collectAsStateWithLifecycle()
     val listState = rememberScalingLazyListState()
     ScreenScaffold(scrollState = listState) {
         // Starts at the top (no auto centering), so values and "Set done" fit on the first screen like in
-        // the mockup; pause is reached by scrolling. Adding exercises is left to the phone (too fiddly here).
+        // the mockup; skip and pause are reached by scrolling. Adding exercises is left to the phone (too fiddly here).
         ScalingLazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -84,6 +85,7 @@ internal fun CurrentSetScreen(
                     Text(stringResource(R.string.workout_set_done), fontWeight = FontWeight.Bold)
                 }
             }
+            item { FilledTonalButton(onClick = onSkipExercise, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.skip_exercise)) } }
             item { FilledTonalButton(onClick = viewModel::pause, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pause)) } }
         }
     }

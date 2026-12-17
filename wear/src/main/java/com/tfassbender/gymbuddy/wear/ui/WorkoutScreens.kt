@@ -1,20 +1,14 @@
 package com.tfassbender.gymbuddy.wear.ui
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.wear.compose.material3.EdgeButtonSize
-import androidx.wear.compose.material3.EdgeButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,14 +17,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -64,13 +69,14 @@ internal fun RestScreen(workout: WorkoutState, rest: Rest, now: Long, viewModel:
     }
 }
 
-/** After an exercise: what comes next, "Start now" or "Taken · pick another" (mockup watch-04). */
+/**
+ * After an exercise: what comes next (mockup watch-04), with its sets and machine settings, so the machine
+ * can be set up during the rest. A smaller countdown than between sets leaves the room for that.
+ */
 @Composable
-internal fun NextExerciseScreen(workout: WorkoutState, next: WorkoutExercise, rest: Rest, now: Long, viewModel: WearViewModel) {
-    // Only the countdown and the next exercise's name: its values are shown once the rest is over,
-    // and the small screen has no room for more.
-    RestLayout(rest, now, edgeButton = { SkipEdgeButton(stringResource(R.string.start_now), viewModel::skipRest) }) {
-        BigNumber(countdown(rest, now))
+internal fun NextExerciseScreen(next: WorkoutExercise, rest: Rest, now: Long, viewModel: WearViewModel, onSkipExercise: () -> Unit) {
+    RestLayout(rest, now, spacing = 0.dp, edgeButton = { SkipEdgeButton(stringResource(R.string.start_now), viewModel::skipRest) }) {
+        Text(countdown(rest, now), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, lineHeight = 30.sp)
         Text(
             next.displayName(currentLanguage()),
             style = MaterialTheme.typography.titleMedium,
@@ -80,10 +86,73 @@ internal fun NextExerciseScreen(workout: WorkoutState, next: WorkoutExercise, re
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (workout.upcomingExercises.isNotEmpty()) {
-            CompactButton(onClick = viewModel::takeAnother, colors = ButtonDefaults.filledTonalButtonColors()) {
-                Text(stringResource(R.string.taken_pick_another), maxLines = 1)
+        Text(
+            Formatting.sets(next.sets.filter { !it.isDone }.map { it.planned }, Locale.getDefault()),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        next.settingsText()?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // Not a CompactButton: its invisible touch margin does not fit below two lines of settings.
+        FilledTonalButton(onClick = onSkipExercise, modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
+            Text(stringResource(R.string.skip_exercise), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * "Skip exercise": do it later because the machine is taken, or leave it out today. Asked on its own
+ * screen, because leaving an exercise out cannot be undone.
+ */
+@Composable
+internal fun SkipScreen(workout: WorkoutState, exercise: WorkoutExercise, viewModel: WearViewModel, onClose: () -> Unit) {
+    val listState = rememberScalingLazyListState()
+    ScreenScaffold(scrollState = listState) {
+        ScalingLazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            autoCentering = null,
+            contentPadding = PaddingValues(top = 32.dp, bottom = 40.dp, start = 16.dp, end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            item {
+                Text(
+                    exercise.displayName(currentLanguage()),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+            if (workout.canPostpone) {
+                item {
+                    Button(
+                        onClick = { viewModel.postpone(exercise.sessionExerciseId); onClose() },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.skip_taken), maxLines = 1) },
+                        secondaryLabel = { Text(stringResource(R.string.skip_taken_hint), maxLines = 1) },
+                    )
+                }
+            }
+            item {
+                FilledTonalButton(
+                    onClick = { viewModel.skipExercise(exercise.sessionExerciseId); onClose() },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.skip_today), maxLines = 1) },
+                )
+            }
+            item { FilledTonalButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back)) } }
         }
     }
 }
@@ -191,6 +260,7 @@ internal fun AmbientScreen(workout: WorkoutState, now: Long) {
                     textAlign = TextAlign.Center,
                 )
             }
+            exercise.settingsText()?.let { Text(it, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center) }
         }
     }
 }
@@ -252,13 +322,13 @@ private fun RestRing(rest: Rest, now: Long) {
  * edge button that follows the round bottom of the screen (a normal button there is cut off).
  */
 @Composable
-private fun RestLayout(rest: Rest, now: Long, edgeButton: @Composable () -> Unit, content: @Composable () -> Unit) {
+private fun RestLayout(rest: Rest, now: Long, spacing: Dp = 2.dp, edgeButton: @Composable () -> Unit, content: @Composable () -> Unit) {
     ScreenScaffold {
         Box(Modifier.fillMaxSize()) {
             RestRing(rest, now)
             Column(
                 Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 54.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) { content() }
             Box(Modifier.align(Alignment.BottomCenter)) { edgeButton() }

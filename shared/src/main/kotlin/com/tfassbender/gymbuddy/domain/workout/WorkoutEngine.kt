@@ -4,6 +4,7 @@ import com.tfassbender.gymbuddy.domain.Defaults
 import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExerciseAdded
+import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExercisePostponed
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExerciseSkipped
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExercisesReordered
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.PlanUpdateDecided
@@ -79,6 +80,7 @@ object WorkoutEngine {
             is SetRemoved -> state.removeSet(payload.setId)
             is ExerciseAdded -> state.addExercise(payload)
             is ExerciseSkipped -> state.mapExercise(payload.sessionExerciseId) { it.copy(skipped = true) }
+            is ExercisePostponed -> state.postpone(payload.sessionExerciseId)
             is ExercisesReordered -> state.reorder(payload.sessionExerciseIds)
             is RestExtended -> state.extendRest(payload.seconds, ts)
             is RestSkipped -> state.copy(rest = null)
@@ -88,6 +90,6 @@ object WorkoutEngine {
             is WorkoutDiscarded -> state.copy(endedAt = ts, discarded = true, rest = null)
             is PlanUpdateDecided -> state.copy(planUpdateDecisions = state.planUpdateDecisions + (payload.sessionExerciseId to payload.apply))
         }
-        return next.copy(lastEntryAt = maxOf(state.lastEntryAt, ts))
+        return next.withRestFor(state.currentExercise).copy(lastEntryAt = maxOf(state.lastEntryAt, ts))
     }
 }

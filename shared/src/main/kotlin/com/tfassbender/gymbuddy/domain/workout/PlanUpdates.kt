@@ -38,23 +38,27 @@ object PlanUpdates {
 
     /**
      * The exercise to ask "Save to plan?" for now (mode ASK only): one that has changes, no answer yet,
-     * and that the user has left (finished, skipped, or another exercise was trained after it).
+     * and that is finished or skipped. A postponed exercise is not asked yet: the user comes back to it.
      */
     fun pendingQuestion(state: WorkoutState): WorkoutExercise? {
         if (state.isFreeWorkout || state.planUpdateMode != PlanUpdateMode.ASK || state.isEnded) return null
-        val current = state.currentExercise
-        return state.exercises.firstOrNull { exercise ->
-            exercise.sessionExerciseId !in state.planUpdateDecisions &&
-                exercise.sessionExerciseId != current?.sessionExerciseId &&
-                (exercise.isFinished || exercise.sets.any { it.isDone }) &&
-                changes(exercise).isNotEmpty()
-        }
+        return state.exercises.firstOrNull { it.isFinished && isUndecided(state, it) }
     }
 
     /** Exercises with changes and no answer yet: listed on the end screen before saving. */
     fun undecided(state: WorkoutState): List<WorkoutExercise> {
         if (state.isFreeWorkout || state.planUpdateMode != PlanUpdateMode.ASK) return emptyList()
-        return state.exercises.filter { it.sessionExerciseId !in state.planUpdateDecisions && changes(it).isNotEmpty() }
+        return state.exercises.filter { isUndecided(state, it) }
+    }
+
+    private fun isUndecided(state: WorkoutState, exercise: WorkoutExercise) =
+        exercise.sessionExerciseId !in state.planUpdateDecisions && changes(exercise).isNotEmpty()
+
+    /** True if the plan gets (or already got promised) this exercise's changes. */
+    internal fun isAccepted(state: WorkoutState, exercise: WorkoutExercise): Boolean = when (state.planUpdateMode) {
+        PlanUpdateMode.ALWAYS -> true
+        PlanUpdateMode.NEVER -> false
+        PlanUpdateMode.ASK -> state.planUpdateDecisions[exercise.sessionExerciseId] == true
     }
 
     /**
@@ -63,9 +67,7 @@ object PlanUpdates {
      */
     fun apply(plan: Plan, state: WorkoutState, ids: IdGenerator): Plan {
         if (state.planId != plan.id || state.planUpdateMode == PlanUpdateMode.NEVER) return plan
-        val accepted = state.exercises.filter { exercise ->
-            state.planUpdateMode == PlanUpdateMode.ALWAYS || state.planUpdateDecisions[exercise.sessionExerciseId] == true
-        }
+        val accepted = state.exercises.filter { isAccepted(state, it) }
         var updated = plan
         accepted.forEach { exercise ->
             updated = if (exercise.planItemId == null) updated.withAddedExercise(exercise, ids) else updated.withChangedItem(exercise, ids)

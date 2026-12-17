@@ -66,18 +66,23 @@ private fun WorkoutScreens(workout: WorkoutState, isAmbient: Boolean, viewModel:
     val rest = workout.activeRest(now)?.takeIf { !workout.isPaused }
     val current = workout.currentExercise
     val question = PlanUpdates.pendingQuestion(workout)
+    // The exercise whose "Skip" was tapped; the choice closes when another exercise becomes current.
+    var skippingId by remember { mutableStateOf<String?>(null) }
+    val skipping = current?.takeIf { it.sessionExerciseId == skippingId }
+    val openSkip = { skippingId = current?.sessionExerciseId }
     // Swipe back (or the back button) pauses instead of closing the app in the middle of a workout;
     // the pause screen offers "End", so pause and end are reachable from every screen.
-    BackHandler(enabled = !workout.isPaused && !isAmbient) { viewModel.pause() }
+    BackHandler(enabled = !workout.isPaused && !isAmbient) { if (skipping != null) skippingId = null else viewModel.pause() }
     when {
         isAmbient -> AmbientScreen(workout, now)
         workout.isPaused -> PauseScreen(workout, now, viewModel)
         // Asked when leaving an exercise with changes; the rest keeps running in the background.
         question != null -> PlanQuestionScreen(question, viewModel)
-        rest != null && rest.afterExercise && current != null -> NextExerciseScreen(workout, current, rest, now, viewModel)
+        skipping != null -> SkipScreen(workout, skipping, viewModel, onClose = { skippingId = null })
+        rest != null && rest.afterExercise && current != null -> NextExerciseScreen(current, rest, now, viewModel, onSkipExercise = openSkip)
         rest != null -> RestScreen(workout, rest, now, viewModel)
         current == null -> AllDoneScreen(workout, viewModel)
-        else -> CurrentSetScreen(workout, current, now, viewModel)
+        else -> CurrentSetScreen(workout, current, now, viewModel, onSkipExercise = openSkip)
     }
 }
 

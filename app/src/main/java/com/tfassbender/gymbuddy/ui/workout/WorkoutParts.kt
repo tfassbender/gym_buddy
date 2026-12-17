@@ -156,9 +156,8 @@ internal fun UpNext(workout: WorkoutState, viewModel: WorkoutViewModel, onAddExe
     upcoming.forEachIndexed { index, exercise ->
         UpNextRow(
             exercise = exercise,
-            // Upcoming index i is position i + 1 among the open exercises; moving it to 0 makes it current.
-            onDoNow = { viewModel.moveExercise(exercise.sessionExerciseId, -(index + 1)) },
-            onMoveDown = { viewModel.moveExercise(exercise.sessionExerciseId, +1) }.takeIf { index < upcoming.lastIndex },
+            onDoNow = { viewModel.doNow(exercise.sessionExerciseId) },
+            onMoveDown = { viewModel.moveDown(exercise.sessionExerciseId) }.takeIf { index < upcoming.lastIndex },
             onSkip = { viewModel.skipExercise(exercise.sessionExerciseId) },
         )
     }
@@ -169,7 +168,12 @@ private fun UpNextRow(exercise: WorkoutExercise, onDoNow: () -> Unit, onMoveDown
     var menuOpen by remember { mutableStateOf(false) }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(exercise.displayName(currentLanguage()), style = MaterialTheme.typography.titleMedium)
+                if (exercise.postponed) {
+                    Text(stringResource(R.string.workout_machine_taken), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
             Text(exercise.summary(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Box {
                 IconButton(onClick = { menuOpen = true }) {

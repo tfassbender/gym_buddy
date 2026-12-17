@@ -63,7 +63,9 @@ internal fun WorkoutState.completeSet(payload: SetCompleted, ts: Long): WorkoutS
         })
     }
     val exercise = updated.exerciseOfSet(payload.setId) ?: return updated
-    return updated.copy(rest = updated.restAfter(exercise, ts))
+    // Time has passed since the postponed machines were taken, so they get their turn again.
+    val next = if (exercise.isFinished) updated.clearPostponed() else updated
+    return next.copy(rest = next.restAfter(exercise, ts))
 }
 
 /**
@@ -114,11 +116,36 @@ internal fun WorkoutState.addExercise(payload: ExerciseAdded): WorkoutState {
 }
 
 /**
- * New order of the remaining exercises. Exercises not in the list (done or skipped ones, or ones added
+ * "Machine taken": the next exercise in line comes first. When every open exercise was postponed, the
+ * round starts again with the first one, so each is proposed once before any is proposed twice.
+ */
+internal fun WorkoutState.postpone(sessionExerciseId: String): WorkoutState {
+    val updated = mapExercise(sessionExerciseId) { it.copy(postponed = true) }
+    if (updated.exercises.any { !it.isFinished && !it.postponed }) return updated
+    val nextRound = updated.clearPostponed()
+    // The one just postponed must not be proposed right away.
+    return if (nextRound.currentExercise?.sessionExerciseId != sessionExerciseId) nextRound
+    else nextRound.mapExercise(sessionExerciseId) { it.copy(postponed = true) }
+}
+
+private fun WorkoutState.clearPostponed() = copy(exercises = exercises.map { if (it.postponed) it.copy(postponed = false) else it })
+
+/**
+ * A running rest after a change of the current exercise ([before]): it is now the rest before another
+ * exercise, and without an open exercise there is nothing to rest for.
+ */
+internal fun WorkoutState.withRestFor(before: WorkoutExercise?): WorkoutState {
+    val running = rest ?: return this
+    val current = currentExercise ?: return copy(rest = null)
+    return if (current.sessionExerciseId == before?.sessionExerciseId) this else copy(rest = running.copy(afterExercise = true))
+}
+
+/**
+ * New order of the remaining exercises. The first one is what the user wants to do now, even if it was postponed. Exercises not in the list (done or skipped ones, or ones added
  * on the other device in the meantime) keep their place in front, so no exercise is ever lost.
  */
 internal fun WorkoutState.reorder(ids: List<String>): WorkoutState {
-    val listed = ids.mapNotNull { exercise(it) }
+    val listed = ids.mapNotNull { exercise(it) }.mapIndexed { index, it -> if (index == 0) it.copy(postponed = false) else it }
     val rest = exercises.filterNot { ex -> ids.contains(ex.sessionExerciseId) }
     return copy(exercises = rest + listed)
 }

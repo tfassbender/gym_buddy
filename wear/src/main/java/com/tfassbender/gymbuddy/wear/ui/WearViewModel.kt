@@ -75,12 +75,11 @@ class WearViewModel(container: WearContainer) : ViewModel() {
         record(JournalEntryPayload.SetCompleted(set.setId, set.planned, heartRate = heartRateTracker.bpm.value))
     }
 
-    /** "Taken · pick another": the next exercise moves one place back, the one after it comes first. */
-    fun takeAnother() {
-        val open = running.value?.exercises?.filter { !it.isFinished }?.map { it.sessionExerciseId } ?: return
-        if (open.size < 2) return
-        record(JournalEntryPayload.ExercisesReordered(listOf(open[1], open[0]) + open.drop(2)))
-    }
+    /** "Machine taken": do the exercise later, the next one in line comes first. */
+    fun postpone(sessionExerciseId: String) = record(JournalEntryPayload.ExercisePostponed(sessionExerciseId))
+
+    /** "Skip today": leave the exercise out of this workout. */
+    fun skipExercise(sessionExerciseId: String) = record(JournalEntryPayload.ExerciseSkipped(sessionExerciseId))
 
     /** Answer to "Save to plan?"; the phone applies it when it stores the workout. */
     fun answerPlanQuestion(sessionExerciseId: String, apply: Boolean) =
