@@ -109,6 +109,14 @@ sealed interface JournalEntryPayload {
     @SerialName("WeightIncreaseDecided")
     data class WeightIncreaseDecided(val sessionExerciseId: String, val apply: Boolean) : JournalEntryPayload
 
+    /**
+     * Heart rate measured by the watch, sent in small batches during the workout. Not a user action:
+     * it does not keep a forgotten workout alive.
+     */
+    @Serializable
+    @SerialName("HeartRateRecorded")
+    data class HeartRateRecorded(val samples: List<HeartRateSample>) : JournalEntryPayload
+
     /** Nothing of this workout is stored in history. */
     @Serializable
     @SerialName("WorkoutDiscarded")

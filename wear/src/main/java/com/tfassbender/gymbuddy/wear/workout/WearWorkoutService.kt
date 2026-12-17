@@ -42,6 +42,7 @@ class WearWorkoutService : Service() {
     private val container get() = (application as GymBuddyWearApp).container
     private var restAlarmJob: Job? = null
     private var autoEndJob: Job? = null
+    private var heartRateJob: Job? = null
     private var lastRestKey: Pair<String, Long>? = null
     private var sessionId: String? = null
 
@@ -62,6 +63,7 @@ class WearWorkoutService : Service() {
             container.catalogStore.load() // the vibration and heart rate settings, after a restart by the system
             container.workoutRepository.running.collect { state ->
                 if (state == null) {
+                    sessionId?.let { container.workoutRepository.onEndedElsewhere(it) }
                     container.heartRate.stop()
                     stopSelf()
                 } else {
@@ -114,6 +116,7 @@ class WearWorkoutService : Service() {
         if (sessionId != state.sessionId) {
             sessionId = state.sessionId
             scope.launch { container.workoutRepository.setAlertsActive(state.sessionId, true) }
+            recordHeartRate(state.sessionId)
         }
         updateHeartRate()
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, ongoingNotification(state))
@@ -149,6 +152,17 @@ class WearWorkoutService : Service() {
             .build()
             .apply(this)
         return builder.build()
+    }
+
+    /** Moves the measured heart rate into the journal every minute, so a crash loses only little of it. */
+    private fun recordHeartRate(sessionId: String) {
+        heartRateJob?.cancel()
+        heartRateJob = scope.launch {
+            while (true) {
+                delay(HEART_RATE_RECORD_INTERVAL_MS)
+                container.workoutRepository.recordHeartRate(sessionId)
+            }
+        }
     }
 
     private fun scheduleRestAlarms(state: WorkoutState) {
@@ -198,6 +212,7 @@ class WearWorkoutService : Service() {
         private const val OPEN_APP_CHANNEL_ID = "open_app"
         private const val OPEN_APP_NOTIFICATION_ID = 2
         private const val WAKE_LOCK_MARGIN_MS = 5_000L
+        private const val HEART_RATE_RECORD_INTERVAL_MS = 60_000L
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, WearWorkoutService::class.java))

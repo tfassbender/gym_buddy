@@ -7,6 +7,7 @@ import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExerciseAdded
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExercisePostponed
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExerciseSkipped
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.ExercisesReordered
+import com.tfassbender.gymbuddy.domain.JournalEntryPayload.HeartRateRecorded
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.PlanUpdateDecided
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.RestExtended
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload.RestSkipped
@@ -72,6 +73,9 @@ object WorkoutEngine {
     private fun apply(state: WorkoutState, entry: WorkoutJournalEntry): WorkoutState {
         val ts = entry.timestamp
         val payload = entry.payload
+        // Before the checks below: the last readings can arrive after the end, and they are no user input,
+        // so they must not count as the last entry (automatic end of a forgotten workout).
+        if (payload is HeartRateRecorded) return state.copy(heartRateSamples = state.heartRateSamples + payload.samples)
         // After the end only the answers to the questions still count (they can come from the end screen).
         if (state.isEnded && payload !is PlanUpdateDecided && payload !is WeightIncreaseDecided) return state
         val next = when (payload) {
@@ -88,11 +92,12 @@ object WorkoutEngine {
             is RestSkipped -> state.copy(rest = null)
             is WorkoutPaused -> if (state.isPaused) state else state.copy(pausedAt = ts)
             is WorkoutResumed -> state.resume(ts)
-            is WorkoutEnded -> state.resume(ts).copy(endedAt = ts, endedAuto = payload.auto, rest = null)
-            is WorkoutDiscarded -> state.copy(endedAt = ts, discarded = true, rest = null)
+            is WorkoutEnded -> state.resume(ts).copy(endedAt = ts, endedAuto = payload.auto, endedOn = entry.device, rest = null)
+            is WorkoutDiscarded -> state.copy(endedAt = ts, discarded = true, endedOn = entry.device, rest = null)
             is PlanUpdateDecided -> state.copy(planUpdateDecisions = state.planUpdateDecisions + (payload.sessionExerciseId to payload.apply))
             is WeightIncreaseDecided ->
                 state.copy(weightIncreaseDecisions = state.weightIncreaseDecisions + (payload.sessionExerciseId to payload.apply))
+            is HeartRateRecorded -> state // handled above
         }
         return next.withRestFor(state.currentExercise).copy(lastEntryAt = maxOf(state.lastEntryAt, ts))
     }

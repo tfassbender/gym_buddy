@@ -1,6 +1,7 @@
 package com.tfassbender.gymbuddy.wear.data
 
 import com.tfassbender.gymbuddy.domain.Device
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.sync.SyncBatch
@@ -19,6 +20,8 @@ class WearWorkoutRepository(
     private val catalogStore: CatalogStore,
     private val sync: JournalSync,
     private val ids: IdGenerator,
+    /** The heart rate readings that are not in the journal yet, see HeartRateTracker.drain. */
+    private val drainHeartRate: suspend (all: Boolean) -> List<HeartRateSample>,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val journal = WorkoutJournal(database.journalDao(), sync, ids, Device.WATCH, clock)
@@ -33,7 +36,23 @@ class WearWorkoutRepository(
     }
 
     /** Ends the workout; the phone stores it (now or after reconnecting) and then reports it as finished. */
-    suspend fun end(sessionId: String) = record(sessionId, JournalEntryPayload.WorkoutEnded())
+    suspend fun end(sessionId: String) {
+        // Before the end: the phone builds the history entry as soon as it gets WorkoutEnded.
+        recordHeartRate(sessionId, all = true)
+        record(sessionId, JournalEntryPayload.WorkoutEnded())
+    }
+
+    /** Stores the heart rate measured since the last call in the journal, which also sends it to the phone. */
+    suspend fun recordHeartRate(sessionId: String, all: Boolean = false) {
+        val samples = drainHeartRate(all)
+        if (samples.isNotEmpty()) record(sessionId, JournalEntryPayload.HeartRateRecorded(samples))
+    }
+
+    /** The workout was ended on the phone: send the last readings, unless the phone has stored it already. */
+    suspend fun onEndedElsewhere(sessionId: String) {
+        val state = journal.state(sessionId) ?: return
+        if (state.isEnded && !state.discarded && !sync.isFinished(sessionId)) recordHeartRate(sessionId, all = true)
+    }
 
     /** Tells the phone whether this watch vibrates at the end of a rest. */
     suspend fun setAlertsActive(sessionId: String, active: Boolean) = sync.setWatchAlerts(sessionId, active)

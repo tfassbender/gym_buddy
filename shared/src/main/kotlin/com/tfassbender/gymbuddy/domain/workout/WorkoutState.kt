@@ -3,6 +3,7 @@ package com.tfassbender.gymbuddy.domain.workout
 import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.ExerciseSetting
 import com.tfassbender.gymbuddy.domain.ExerciseType
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.IncreaseTarget
 import com.tfassbender.gymbuddy.domain.PlanUpdateMode
 import com.tfassbender.gymbuddy.domain.SetValues
@@ -93,11 +94,14 @@ data class WorkoutState(
     val pausedDurationMs: Long = 0,
     val endedAt: Long? = null,
     val endedAuto: Boolean = false,
+    /** The device that ended the workout: the phone still asks open questions on its end screen. */
+    val endedOn: Device? = null,
     val discarded: Boolean = false,
     val planUpdateDecisions: Map<String, Boolean> = emptyMap(),
     /** See [WeightIncrease]; null = do not ask. */
     val increaseTarget: IncreaseTarget? = null,
     val weightIncreaseDecisions: Map<String, Boolean> = emptyMap(),
+    val heartRateSamples: List<HeartRateSample> = emptyList(),
     val lastEntryAt: Long,
 ) {
     val isFreeWorkout: Boolean get() = planId == null

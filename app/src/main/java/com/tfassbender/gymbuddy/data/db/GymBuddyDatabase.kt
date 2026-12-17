@@ -1,6 +1,7 @@
 package com.tfassbender.gymbuddy.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -17,9 +18,13 @@ import com.tfassbender.gymbuddy.sync.journal.JournalEntryEntity
         SessionEntity::class,
         SessionExerciseEntity::class,
         SetLogEntity::class,
+        HeartRateSampleEntity::class,
         JournalEntryEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), // new table heart_rate_sample
+    ],
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

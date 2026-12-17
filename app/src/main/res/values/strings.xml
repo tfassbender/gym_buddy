@@ -208,6 +208,13 @@
     <string name="settings_ask_weight_increase_hint">After an exercise that reached the target of %1$d × %2$d</string>
     <string name="weight_question">More weight next time?</string>
     <string name="weight_question_hint">You reached the target of %1$d × %2$d.</string>
+    <string name="heart_rate">Heart rate</string>
+    <string name="heart_rate_average">Average</string>
+    <string name="heart_rate_min">Lowest</string>
+    <string name="heart_rate_max">Highest</string>
+    <string name="heart_rate_bpm">%1$d bpm</string>
+    <string name="heart_rate_at">%1$s · %2$d bpm</string>
+    <string name="heart_rate_graph">Heart rate graph: average %1$d, lowest %2$d, highest %3$d beats per minute</string>
     <plurals name="exercise_add_defaults">
         <item quantity="one">Add %1$d common exercise</item>
         <item quantity="other">Add %1$d common exercises</item>

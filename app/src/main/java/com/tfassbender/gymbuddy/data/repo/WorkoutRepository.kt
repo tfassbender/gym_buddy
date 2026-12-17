@@ -65,7 +65,7 @@ class WorkoutRepository(
         return storeEnded(sessionId)
     }
 
-    /** All stored sessions, newest first (history). */
+    /** All stored sessions, newest first (history), without their heart rate samples. */
     val sessions: Flow<List<Session>> = sessionDao.observeAll().map { list -> list.map { it.toDomain() } }
 
     /** Ends the workout without storing anything (on both devices). */
@@ -74,9 +74,18 @@ class WorkoutRepository(
         storeEnded(sessionId)
     }
 
-    /** Entries from the watch: merged into the journal; a workout ended on the watch is stored right away. */
+    /**
+     * Entries from the watch: merged into the journal; a workout ended on the watch is stored right away.
+     * One ended here waits for [save], even if the watch still sends its last heart rate readings.
+     */
     suspend fun receive(entries: List<WorkoutJournalEntry>) {
-        journal.receive(entries).forEach { storeEnded(it) }
+        journal.receive(entries).forEach { sessionId ->
+            val state = journal.state(sessionId)
+            if (state == null || !state.isEnded || (state.endedOn == Device.PHONE && !state.discarded)) return@forEach
+            // After a reconnect the entries arrive in several batches; take all there are before the journal is deleted.
+            journal.catchUp()
+            storeEnded(sessionId)
+        }
     }
 
     /** True if the watch vibrates at the end of a rest, so the phone does not have to. */
@@ -97,7 +106,8 @@ class WorkoutRepository(
         }
     }
 
-    suspend fun session(id: String): Session? = sessionDao.getById(id)?.toDomain()
+    /** One stored session with its heart rate. */
+    suspend fun session(id: String): Session? = sessionDao.getById(id)?.toDomain(sessionDao.heartRate(id))
 
     /** Deletes a stored workout from the history. Plan changes it applied ("Save to plan") stay. */
     suspend fun deleteSession(id: String) = sessionDao.deleteById(id)
@@ -112,8 +122,7 @@ class WorkoutRepository(
             val session = SessionBuilder.build(state)
             // A session that already exists was stored before (end pressed twice); only the journal is left over.
             if (session != null && sessionDao.getById(session.id) == null) {
-                val rows = session.toRows()
-                sessionDao.insert(rows.session, rows.exercises, rows.sets)
+                sessionDao.insert(session.toRows())
                 applyPlanUpdates(state)
             }
             journalDao.deleteSession(sessionId)

@@ -16,6 +16,6 @@ class WearContainer(context: Context) {
     val ids: IdGenerator = IdGenerator.Random
     val sync: JournalSync by lazy { DataLayerSync(context) }
     val catalogStore: CatalogStore by lazy { CatalogStore(context) }
-    val workoutRepository: WearWorkoutRepository by lazy { WearWorkoutRepository(database, catalogStore, sync, ids) }
+    val workoutRepository: WearWorkoutRepository by lazy { WearWorkoutRepository(database, catalogStore, sync, ids, heartRate::drain) }
     val heartRate: HeartRateTracker by lazy { HeartRateTracker(context) }
 }

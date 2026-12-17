@@ -96,6 +96,9 @@ android {
     }
 }
 
+// The exported schemas, so GymBuddyMigrationTest can create a database of an old version.
+android.sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+
 ksp {
     // Room writes the schema of every database version here; needed for migrations later.
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -127,6 +130,7 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

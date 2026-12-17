@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.concurrent.futures.await
 import androidx.health.services.client.ExerciseUpdateCallback
@@ -15,12 +16,17 @@ import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseTrackedStatus
 import androidx.health.services.client.data.ExerciseType
 import androidx.health.services.client.data.ExerciseUpdate
+import com.tfassbender.gymbuddy.domain.HeartRateBuffer
+import com.tfassbender.gymbuddy.domain.HeartRateSample
+import java.time.Instant
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Heart rate during a workout via a Health Services exercise (plan.md §3). The exercise keeps the
@@ -35,14 +41,23 @@ class HeartRateTracker(private val context: Context) {
     /** The latest heart rate, or null while nothing is measured. */
     val bpm: StateFlow<Int?> = _bpm.asStateFlow()
 
+    /** The readings that are not stored in the journal yet. Guarded by its own lock. */
+    private val buffer = HeartRateBuffer()
+
     private var active = false
     // The workout service asks on every state change; start and stop must not overlap.
     private val mutex = Mutex()
 
     private val callback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
-            val latest = update.latestMetrics.getData(DataType.HEART_RATE_BPM).lastOrNull()?.value
-            if (latest != null && latest > 0) {
+            // With the screen off, one update brings the readings of the last minutes at once, so keep them all.
+            val readings = update.latestMetrics.getData(DataType.HEART_RATE_BPM).filter { it.value > 0 }
+            val bootTime = Instant.ofEpochMilli(System.currentTimeMillis() - SystemClock.elapsedRealtime())
+            synchronized(buffer) {
+                readings.forEach { buffer.add(it.getTimeInstant(bootTime).toEpochMilli(), it.value.roundToInt()) }
+            }
+            val latest = readings.lastOrNull()?.value
+            if (latest != null) {
                 _bpm.value = latest.roundToInt()
                 Log.d(TAG, "heart rate ${_bpm.value}")
             }
@@ -107,6 +122,25 @@ class HeartRateTracker(private val context: Context) {
         }
     }
 
+    /**
+     * Hands over the readings collected so far, averaged per few seconds. [all] = the workout is ending:
+     * also asks Health Services for readings it still holds back.
+     */
+    suspend fun drain(all: Boolean): List<HeartRateSample> {
+        if (all && active) {
+            withTimeoutOrNull(FLUSH_TIMEOUT_MS) {
+                try {
+                    client.flushAsync().await()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not flush the heart rate", e)
+                }
+            }
+        }
+        return synchronized(buffer) { buffer.drain(all) }
+    }
+
     /** Ends the exercise, so the sensor turns off. Safe to call when nothing runs. */
     suspend fun stop() = mutex.withLock { stopLocked() }
 
@@ -114,6 +148,8 @@ class HeartRateTracker(private val context: Context) {
         if (!active) return
         active = false
         _bpm.value = null
+        // Nothing of this workout may end up in the next one.
+        synchronized(buffer) { buffer.drain(all = true) }
         try {
             client.endExerciseAsync().await()
             client.clearUpdateCallbackAsync(callback).await()
@@ -125,6 +161,7 @@ class HeartRateTracker(private val context: Context) {
 
     companion object {
         private const val TAG = "GymBuddyHeartRate"
+        private const val FLUSH_TIMEOUT_MS = 2_000L
 
         /** Strength training first; older watches may only know the generic types. */
         private val PREFERRED_TYPES = listOf(ExerciseType.STRENGTH_TRAINING, ExerciseType.WEIGHTLIFTING, ExerciseType.WORKOUT)

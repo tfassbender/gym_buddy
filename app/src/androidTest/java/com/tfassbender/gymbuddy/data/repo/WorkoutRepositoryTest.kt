@@ -8,14 +8,17 @@ import com.tfassbender.gymbuddy.data.db.toDomain
 import com.tfassbender.gymbuddy.data.db.toEntity
 import com.tfassbender.gymbuddy.data.db.toRows
 import com.tfassbender.gymbuddy.domain.AppSettings
+import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.ExerciseType
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.PlanItem
 import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.SetValues
+import com.tfassbender.gymbuddy.domain.WorkoutJournalEntry
 import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -107,6 +110,37 @@ class WorkoutRepositoryTest {
 
         assertNull(workouts.running.first())
         assertEquals(1_000_001L, workouts.session(sessionId)?.endedAt)
+    }
+
+    private fun watchEntry(sessionId: String, payload: JournalEntryPayload) =
+        WorkoutJournalEntry(UUID.randomUUID().toString(), sessionId, Device.WATCH, now, payload)
+
+    private val heartRate = JournalEntryPayload.HeartRateRecorded(listOf(HeartRateSample(1_000_000, 100), HeartRateSample(1_005_000, 120)))
+
+    @Test
+    fun aWorkoutEndedOnTheWatchIsStoredWithItsHeartRate() = runTest {
+        val sessionId = workouts.start(WorkoutStarter.freeWorkout(AppSettings()))
+        workouts.receive(listOf(watchEntry(sessionId, heartRate)))
+        now += 60_000
+
+        workouts.receive(listOf(watchEntry(sessionId, JournalEntryPayload.WorkoutEnded())))
+
+        val session = workouts.session(sessionId)
+        assertEquals(heartRate.samples, session?.heartRateSamples)
+        assertEquals(110, session?.avgHeartRate)
+    }
+
+    @Test
+    fun lateHeartRateDoesNotStoreAWorkoutWhoseEndScreenIsOpen() = runTest {
+        val sessionId = workouts.start(WorkoutStarter.freeWorkout(AppSettings()))
+        now += 60_000
+        workouts.end(sessionId)
+
+        workouts.receive(listOf(watchEntry(sessionId, heartRate)))
+        assertNull(workouts.session(sessionId))
+
+        workouts.save(sessionId, emptyMap())
+        assertEquals(heartRate.samples, workouts.session(sessionId)?.heartRateSamples)
     }
 
     @Test

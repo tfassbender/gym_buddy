@@ -60,3 +60,13 @@ data class SetLogEntity(
     val completedAt: Long?,
     val heartRate: Int?,
 )
+
+/** The heart rate during a session, about 700 rows per hour. Not part of [SessionWithExercises]: lists do not need it. */
+@Entity(
+    tableName = "heart_rate_sample",
+    primaryKeys = ["sessionId", "time"],
+    foreignKeys = [
+        ForeignKey(entity = SessionEntity::class, parentColumns = ["id"], childColumns = ["sessionId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class HeartRateSampleEntity(val sessionId: String, val time: Long, val bpm: Int)

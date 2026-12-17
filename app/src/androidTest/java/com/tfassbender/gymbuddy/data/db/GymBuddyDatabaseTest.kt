@@ -7,6 +7,7 @@ import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.ExerciseSetting
 import com.tfassbender.gymbuddy.domain.ExerciseType
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
 import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.PlanItem
@@ -88,6 +89,7 @@ class GymBuddyDatabaseTest {
         db.exerciseDao().upsert(legPress.toEntity())
         val session = Session(
             id = "w1", planId = "p1", planName = "Plan A", startedOn = Device.WATCH, startedAt = 1_000, endedAt = 2_000,
+            avgHeartRate = 110, heartRateSamples = listOf(HeartRateSample(1_000, 100), HeartRateSample(1_500, 120)),
             exercises = listOf(
                 SessionExercise(id = "se1", exerciseId = "x1", planItemId = "i1", position = 0, sets = listOf(
                     SetLog(id = "l1", planItemSetId = "s1", setNumber = 1, target = SetValues.Strength(30_000, 15),
@@ -97,12 +99,14 @@ class GymBuddyDatabaseTest {
             ),
         )
 
-        val rows = session.toRows()
-        db.sessionDao().insert(rows.session, rows.exercises, rows.sets)
+        db.sessionDao().insert(session.toRows())
 
-        val loaded = db.sessionDao().getById("w1")?.toDomain()
+        val loaded = db.sessionDao().getById("w1")?.toDomain(db.sessionDao().heartRate("w1"))
         assertEquals(session, loaded)
         assertNull(loaded?.exercises?.single()?.sets?.get(1)?.actual)
+
+        db.sessionDao().deleteById("w1")
+        assertEquals(emptyList<HeartRateSampleEntity>(), db.sessionDao().heartRate("w1"))
     }
 
     @Test

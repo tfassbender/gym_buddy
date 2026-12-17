@@ -1,5 +1,6 @@
 package com.tfassbender.gymbuddy.domain.workout
 
+import com.tfassbender.gymbuddy.domain.HeartRateStats
 import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.SessionExercise
 import com.tfassbender.gymbuddy.domain.SetLog
@@ -12,6 +13,8 @@ object SessionBuilder {
     fun build(state: WorkoutState): Session? {
         val endedAt = state.endedAt ?: return null
         if (state.discarded) return null
+        // A batch can be measured across the end, and a retried one can contain the same time twice.
+        val heartRate = state.heartRateSamples.filter { it.time in state.startedAt..endedAt }.distinctBy { it.time }.sortedBy { it.time }
         return Session(
             id = state.sessionId,
             planId = state.planId,
@@ -20,6 +23,8 @@ object SessionBuilder {
             startedAt = state.startedAt,
             endedAt = endedAt,
             pausedDurationSec = (state.pausedDurationMs / 1000).toInt(),
+            avgHeartRate = HeartRateStats.of(heartRate)?.average,
+            heartRateSamples = heartRate,
             exercises = state.exercises.mapIndexed { index, exercise -> exercise.toSessionExercise(index) },
         )
     }

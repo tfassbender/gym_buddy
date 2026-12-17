@@ -1,6 +1,7 @@
 package com.tfassbender.gymbuddy.data.db
 
 import com.tfassbender.gymbuddy.domain.Exercise
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.Plan
 import com.tfassbender.gymbuddy.domain.PlanItem
 import com.tfassbender.gymbuddy.domain.PlanItemSet
@@ -47,10 +48,12 @@ fun Plan.toRows() = PlanRows(
     },
 )
 
-fun SessionWithExercises.toDomain() = Session(
+/** [heartRate] is loaded separately and left out for lists. */
+fun SessionWithExercises.toDomain(heartRate: List<HeartRateSampleEntity> = emptyList()) = Session(
     id = session.id, planId = session.planId, planName = session.planName, startedOn = session.startedOn,
     startedAt = session.startedAt, endedAt = session.endedAt, pausedDurationSec = session.pausedDurationSec,
     avgHeartRate = session.avgHeartRate,
+    heartRateSamples = heartRate.map { HeartRateSample(it.time, it.bpm) },
     exercises = exercises.map { it.toDomain() }.sortedBy { it.position },
 )
 
@@ -70,6 +73,7 @@ data class SessionRows(
     val session: SessionEntity,
     val exercises: List<SessionExerciseEntity>,
     val sets: List<SetLogEntity>,
+    val heartRate: List<HeartRateSampleEntity>,
 )
 
 fun Session.toRows() = SessionRows(
@@ -86,4 +90,5 @@ fun Session.toRows() = SessionRows(
             )
         }
     },
+    heartRate = heartRateSamples.map { HeartRateSampleEntity(id, it.time, it.bpm) },
 )

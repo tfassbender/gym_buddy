@@ -24,7 +24,7 @@ class BackupRepository(private val database: GymBuddyDatabase, private val clock
             exportedAt = clock(),
             exercises = database.exerciseDao().getAll().map { it.toDomain() },
             plans = database.planDao().getAll().map { it.toDomain() },
-            sessions = database.sessionDao().getAll().map { it.toDomain() },
+            sessions = database.sessionDao().let { dao -> dao.getAll().map { it.toDomain(dao.heartRate(it.session.id)) } },
         )
         return GymBuddyJson.encodeToString(Backup.serializer(), backup)
     }
@@ -48,7 +48,7 @@ class BackupRepository(private val database: GymBuddyDatabase, private val clock
             database.exerciseDao().deleteAll()
             database.exerciseDao().upsertAll(backup.exercises.map { it.toEntity() })
             backup.plans.forEach { plan -> plan.toRows().let { database.planDao().replace(it.plan, it.items, it.sets) } }
-            backup.sessions.forEach { session -> session.toRows().let { database.sessionDao().insert(it.session, it.exercises, it.sets) } }
+            backup.sessions.forEach { session -> database.sessionDao().insert(session.toRows()) }
         }
     }
 }

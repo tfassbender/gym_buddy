@@ -114,6 +114,12 @@ interface SessionDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertSets(sets: List<SetLogEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertHeartRate(samples: List<HeartRateSampleEntity>)
+
+    @Query("SELECT * FROM heart_rate_sample WHERE sessionId = :sessionId ORDER BY time")
+    suspend fun heartRate(sessionId: String): List<HeartRateSampleEntity>
+
     /** The weight of the last done set of an exercise, for exercises added during a workout. */
     @Query(
         """SELECT sl.actual_weightG FROM set_log sl
@@ -125,9 +131,10 @@ interface SessionDao {
     suspend fun lastWeightG(exerciseId: String): Int?
 
     @Transaction
-    suspend fun insert(session: SessionEntity, exercises: List<SessionExerciseEntity>, sets: List<SetLogEntity>) {
-        insertSession(session)
-        insertExercises(exercises)
-        insertSets(sets)
+    suspend fun insert(rows: SessionRows) {
+        insertSession(rows.session)
+        insertExercises(rows.exercises)
+        insertSets(rows.sets)
+        insertHeartRate(rows.heartRate)
     }
 }

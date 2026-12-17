@@ -1,14 +1,5 @@
 package com.tfassbender.gymbuddy.ui.history
 
-import kotlinx.coroutines.launch
-import com.tfassbender.gymbuddy.ui.common.ConfirmDialog
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,11 +13,19 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,21 +38,24 @@ import com.tfassbender.gymbuddy.data.repo.ExerciseRepository
 import com.tfassbender.gymbuddy.data.repo.WorkoutRepository
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.Formatting
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.SessionExercise
 import com.tfassbender.gymbuddy.domain.workout.WorkoutSummary
 import com.tfassbender.gymbuddy.ui.common.BackTopBar
+import com.tfassbender.gymbuddy.ui.common.ConfirmDialog
 import com.tfassbender.gymbuddy.ui.common.EmptyHint
 import com.tfassbender.gymbuddy.ui.common.SectionCard
 import com.tfassbender.gymbuddy.ui.common.appViewModel
 import com.tfassbender.gymbuddy.ui.common.currentLocale
 import com.tfassbender.gymbuddy.ui.common.localizedName
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import java.text.DateFormat
-import java.util.Date
+import kotlinx.coroutines.launch
 
 class HistoryViewModel(private val workouts: WorkoutRepository, exercises: ExerciseRepository) : ViewModel() {
     val sessions: StateFlow<List<Session>?> = workouts.sessions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -62,6 +64,9 @@ class HistoryViewModel(private val workouts: WorkoutRepository, exercises: Exerc
     val exercisesById: StateFlow<Map<String, Exercise>> = exercises.allExercises
         .map { list -> list.associateBy { it.id } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The list's sessions come without heart rate, so the detail screen loads it. */
+    suspend fun heartRate(sessionId: String): List<HeartRateSample> = workouts.session(sessionId)?.heartRateSamples.orEmpty()
 
     /** Deletes the workout, then calls [onDeleted] (e.g. to leave the detail screen). */
     fun delete(sessionId: String, onDeleted: () -> Unit) {
@@ -109,6 +114,7 @@ fun SessionDetailScreen(sessionId: String, onBack: () -> Unit) {
     val viewModel = appViewModel { HistoryViewModel(it.workoutRepository, it.exerciseRepository) }
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val exercises by viewModel.exercisesById.collectAsStateWithLifecycle()
+    val heartRate by produceState(emptyList<HeartRateSample>(), sessionId) { value = viewModel.heartRate(sessionId) }
     var confirmDelete by remember { mutableStateOf(false) }
     val session = sessions?.firstOrNull { it.id == sessionId } ?: return
     Scaffold(
@@ -126,6 +132,7 @@ fun SessionDetailScreen(sessionId: String, onBack: () -> Unit) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (heartRate.isNotEmpty()) item { HeartRateCard(session, heartRate) }
             items(session.exercises, key = { it.id }) { exercise -> SessionExerciseCard(exercise, exercises[exercise.exerciseId]) }
         }
     }

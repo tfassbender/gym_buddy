@@ -16,6 +16,8 @@ data class Session(
     val endedAt: Long,
     val pausedDurationSec: Int = 0,
     val avgHeartRate: Int? = null,
+    /** Measured by the watch, by time. Only loaded for the detail view and the backup, empty in lists. */
+    val heartRateSamples: List<HeartRateSample> = emptyList(),
     val exercises: List<SessionExercise> = emptyList(),
 )
 
