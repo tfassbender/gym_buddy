@@ -41,6 +41,7 @@ import com.tfassbender.gymbuddy.domain.Formatting
 import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.SessionExercise
+import com.tfassbender.gymbuddy.domain.workout.CalorieSummary
 import com.tfassbender.gymbuddy.domain.workout.WorkoutSummary
 import com.tfassbender.gymbuddy.ui.common.BackTopBar
 import com.tfassbender.gymbuddy.ui.common.ConfirmDialog
@@ -105,6 +106,9 @@ private fun SessionCard(session: Session, onClick: () -> Unit) {
             stringResource(R.string.history_summary, startTime, durationText(summary.durationMs), summary.setsDone, summary.setsTotal),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        CalorieSummary.of(session)?.let {
+            Text(stringResource(R.string.calories_about, it.totalKcal), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -132,6 +136,7 @@ fun SessionDetailScreen(sessionId: String, onBack: () -> Unit) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            CalorieSummary.of(session)?.let { item { CaloriesCard(it, exercises) } }
             if (heartRate.isNotEmpty()) item { HeartRateCard(session, heartRate) }
             items(session.exercises, key = { it.id }) { exercise -> SessionExerciseCard(exercise, exercises[exercise.exerciseId]) }
         }

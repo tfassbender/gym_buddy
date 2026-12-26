@@ -21,6 +21,8 @@ data class SessionEntity(
     val endedAt: Long,
     val pausedDurationSec: Int,
     val avgHeartRate: Int?,
+    val restingKcal: Double?,
+    val bodyWeightG: Int?,
 )
 
 @Entity(
@@ -59,6 +61,7 @@ data class SetLogEntity(
     @Embedded(prefix = "actual_") val actual: SetValuesColumns?,
     val completedAt: Long?,
     val heartRate: Int?,
+    val activeKcal: Double?,
 )
 
 /** The heart rate during a session, about 700 rows per hour. Not part of [SessionWithExercises]: lists do not need it. */

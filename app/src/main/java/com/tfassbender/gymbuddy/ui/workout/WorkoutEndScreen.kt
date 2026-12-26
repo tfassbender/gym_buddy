@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tfassbender.gymbuddy.R
+import com.tfassbender.gymbuddy.ui.history.CaloriesCard
 import com.tfassbender.gymbuddy.domain.Formatting
 import com.tfassbender.gymbuddy.domain.workout.WorkoutExercise
 import com.tfassbender.gymbuddy.ui.common.SectionCard
@@ -38,7 +39,7 @@ import java.util.Date
 /** Summary after a workout and "Apply changes to plan?" before it is stored (mockup phone-05). */
 @Composable
 fun WorkoutEndScreen(sessionId: String, onDone: () -> Unit) {
-    val viewModel = appViewModel(key = "end-$sessionId") { WorkoutEndViewModel(sessionId, it.workoutRepository) }
+    val viewModel = appViewModel(key = "end-$sessionId") { WorkoutEndViewModel(sessionId, it.workoutRepository, it.exerciseRepository) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val current = state ?: return
     val locale = currentLocale()
@@ -62,6 +63,16 @@ fun WorkoutEndScreen(sessionId: String, onDone: () -> Unit) {
             current.openQuestions.forEach { exercise ->
                 ChangeRow(exercise, checked = exercise.sessionExerciseId in current.selected, onToggle = { viewModel.toggle(exercise.sessionExerciseId) })
             }
+        }
+        val calories = current.calories
+        if (calories != null) {
+            CaloriesCard(calories, current.exercisesById)
+        } else {
+            Text(
+                stringResource(R.string.calories_no_weight),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         EndButtons(current, onSave = viewModel::save, onDone = onDone)
     }

@@ -8,6 +8,7 @@ import com.tfassbender.gymbuddy.data.db.toDomain
 import com.tfassbender.gymbuddy.data.db.toEntity
 import com.tfassbender.gymbuddy.data.db.toRows
 import com.tfassbender.gymbuddy.domain.AppSettings
+import com.tfassbender.gymbuddy.domain.BodyData
 import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.Exercise
 import com.tfassbender.gymbuddy.domain.ExerciseType
@@ -47,7 +48,7 @@ class WorkoutRepositoryTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, GymBuddyDatabase::class.java).build()
         // The clock ticks with every entry: entries of the same millisecond would be ordered by their random ids.
-        workouts = WorkoutRepository(db, IdGenerator { UUID.randomUUID().toString() }, clock = { now++ })
+        workouts = WorkoutRepository(db, IdGenerator { UUID.randomUUID().toString() }, clock = { now++ }, body = { BodyData(weightG = 80_000) })
     }
 
     @After
@@ -72,6 +73,7 @@ class WorkoutRepositoryTest {
         assertTrue(db.journalDao().getAll().isEmpty())
         assertEquals(40_000, workouts.lastWeightG("x1"))
         assertEquals(1, workouts.session(sessionId)?.exercises?.single()?.sets?.count { it.actual != null })
+        assertEquals(6.67, workouts.session(sessionId)?.exercises?.single()?.sets?.first()?.activeKcal ?: 0.0, 0.01)
     }
 
     @Test

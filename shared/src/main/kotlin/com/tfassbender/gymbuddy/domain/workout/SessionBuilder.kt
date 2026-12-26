@@ -1,20 +1,28 @@
 package com.tfassbender.gymbuddy.domain.workout
 
+import com.tfassbender.gymbuddy.domain.BodyData
+import com.tfassbender.gymbuddy.domain.HeartRateSample
 import com.tfassbender.gymbuddy.domain.HeartRateStats
 import com.tfassbender.gymbuddy.domain.Session
 import com.tfassbender.gymbuddy.domain.SessionExercise
 import com.tfassbender.gymbuddy.domain.SetLog
 import com.tfassbender.gymbuddy.domain.SetValues
+import java.time.Instant
+import java.time.ZoneId
 
 /** Turns an ended workout into its history entry (data-model.md §7). Built once, by the phone. */
 object SessionBuilder {
 
-    /** Null if the workout has not ended or was discarded (nothing goes into history then). */
-    fun build(state: WorkoutState): Session? {
+    /**
+     * Null if the workout has not ended or was discarded (nothing goes into history then).
+     * With a weight in [body], the session gets a calorie estimate.
+     */
+    fun build(state: WorkoutState, body: BodyData = BodyData()): Session? {
         val endedAt = state.endedAt ?: return null
         if (state.discarded) return null
         // A batch can be measured across the end, and a retried one can contain the same time twice.
         val heartRate = state.heartRateSamples.filter { it.time in state.startedAt..endedAt }.distinctBy { it.time }.sortedBy { it.time }
+        val age = body.birthYear?.let { Instant.ofEpochMilli(state.startedAt).atZone(ZoneId.systemDefault()).year - it }
         return Session(
             id = state.sessionId,
             planId = state.planId,
@@ -24,12 +32,27 @@ object SessionBuilder {
             endedAt = endedAt,
             pausedDurationSec = (state.pausedDurationMs / 1000).toInt(),
             avgHeartRate = HeartRateStats.of(heartRate)?.average,
+            restingKcal = Calories.restingKcal(body, age, minutes = state.activeDurationMs(endedAt) / 60_000.0),
+            bodyWeightG = body.weightG,
             heartRateSamples = heartRate,
-            exercises = state.exercises.mapIndexed { index, exercise -> exercise.toSessionExercise(index) },
+            exercises = state.exercises.mapIndexed { index, exercise -> exercise.toSessionExercise(index, body.weightG, age, heartRate) },
         )
     }
 
-    private fun WorkoutExercise.toSessionExercise(position: Int) = SessionExercise(
+    /** Active kcal of a done set; for cardio, the heart rate during the set tells how hard it was. */
+    private fun WorkoutSet.activeKcal(nameKey: String?, weightG: Int?, age: Int?, heartRate: List<HeartRateSample>): Double? {
+        val values = actual ?: return null
+        if (weightG == null) return null
+        val end = completedAt
+        val duringSet = if (values is SetValues.Cardio && end != null) {
+            heartRate.filter { it.time in end - values.durationSec * 1000L..end }
+        } else {
+            emptyList()
+        }
+        return Calories.activeKcal(values, nameKey, weightG, Calories.effort(duringSet, age))
+    }
+
+    private fun WorkoutExercise.toSessionExercise(position: Int, weightG: Int?, age: Int?, heartRate: List<HeartRateSample>) = SessionExercise(
         id = sessionExerciseId,
         exerciseId = exerciseId,
         planItemId = planItemId,
@@ -47,6 +70,7 @@ object SessionBuilder {
                 actual = set.actual,
                 completedAt = set.completedAt,
                 heartRate = set.heartRate,
+                activeKcal = set.activeKcal(nameKey, weightG, age, heartRate),
             )
         },
     )

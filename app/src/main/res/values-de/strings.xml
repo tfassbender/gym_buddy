@@ -212,6 +212,32 @@
     <string name="heart_rate_bpm">%1$d bpm</string>
     <string name="heart_rate_at">%1$s · %2$d bpm</string>
     <string name="heart_rate_graph">Herzfrequenz-Kurve: Durchschnitt %1$d, Minimum %2$d, Maximum %3$d Schläge pro Minute</string>
+    <string name="unit_cm">%1$d cm</string>
+    <string name="settings_body">Körperdaten</string>
+    <string name="settings_body_hint">Damit werden die Kalorien eines Trainings geschätzt. Nur das Gewicht ist nötig, der Rest macht es genauer.</string>
+    <string name="body_not_set">Keine Angabe</string>
+    <string name="body_weight">Körpergewicht</string>
+    <string name="body_weight_hint">kg, z. B. 72,5; leer = keine Angabe</string>
+    <string name="body_height">Größe</string>
+    <string name="body_height_hint">cm, z. B. 175; leer = keine Angabe</string>
+    <string name="body_birth_year">Geburtsjahr</string>
+    <string name="body_birth_year_hint">z. B. 1990; leer = keine Angabe</string>
+    <string name="body_sex">Geschlecht</string>
+    <string name="body_sex_hint">Die Formel für die Kalorien in Ruhe unterscheidet sich je nach Geschlecht.</string>
+    <string name="body_sex_female">Weiblich</string>
+    <string name="body_sex_male">Männlich</string>
+    <string name="calories">Kalorien</string>
+    <string name="calories_about">≈ %1$d kcal</string>
+    <string name="calories_kcal">%1$d kcal</string>
+    <string name="calories_active">Aktiv</string>
+    <string name="calories_resting">In Ruhe</string>
+    <string name="calories_by_exercise">Aktive Kalorien je Übung</string>
+    <plurals name="calories_sets">
+        <item quantity="one">%1$d Satz</item>
+        <item quantity="other">%1$d Sätze</item>
+    </plurals>
+    <string name="calories_hint">Grobe Schätzung. „In Ruhe“ hätte dein Körper in dieser Zeit ohnehin verbraucht.</string>
+    <string name="calories_no_weight">Trage in den Einstellungen dein Körpergewicht ein, um die Kalorien deiner nächsten Trainings zu sehen.</string>
     <plurals name="exercise_add_defaults">
         <item quantity="one">%1$d häufige Übung hinzufügen</item>
         <item quantity="other">%1$d häufige Übungen hinzufügen</item>

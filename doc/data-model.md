@@ -417,6 +417,8 @@ Written by the phone **once**, in one transaction, when it has the `WorkoutEnded
 | `startedAt` / `endedAt` | Long | |
 | `pausedDurationSec` | Int | Total pause time; active duration = end − start − pause |
 | `avgHeartRate` | Int? | Average of the samples; `null` = nothing measured |
+| `restingKcal` | Double? | Calories at rest during the training time, see "Calories"; `null` = body weight unknown |
+| `bodyWeightG` | Int? | The user's weight at that time, basis of the estimate |
 | `heartRateSamples` | List&lt;HeartRateSample&gt; | `time`, `bpm`, one per 5 s. Own table `heart_rate_sample`, loaded only for the detail view and the backup |
 
 ### `SessionExercise`
@@ -444,8 +446,17 @@ One row per set that existed at the end of the workout. Removed sets are not sto
 | `actual` | SetValues? | `null` = set not done (counts towards "17 of 18 sets") |
 | `completedAt` | Long? | |
 | `heartRate` | Int? | 🔵 |
+| `activeKcal` | Double? | Active calories of a done set, without the resting part |
 
 Derived values, **not stored**: duration, total volume (Σ weight × reps of done strength sets), sets done / planned, personal records, "last time's results" (query on `SetLog` by exercise).
+
+### Calories
+A rough estimate, calculated once when the session is built, so a later change of the body data does not change old workouts. Stored per set; totals per exercise and workout are derived. Shown on the phone only.
+
+- **Active, strength:** 3.5 MET × 2 minutes per done set, minus the resting part = 0.083 kcal per kg body weight. Per set and not per minute, because the measured time contains unplanned breaks, and longer rests hardly change what the same sets burn. Timed sets (plank) count 2.8 MET.
+- **Active, cardio:** (MET − 1) × kg × hours of the set. Treadmill: by speed and incline. Other machines: a range from moderate to vigorous; the heart rate during the set (50–85 % of 208 − 0.7 × age) picks the value, without it the moderate one counts.
+- **At rest:** Mifflin-St Jeor from weight, height, age and sex; 1 kcal per kg and hour if one of them is unknown. For the training time without pauses.
+- MET values: 2024 Compendium of Physical Activities (pacompendium.com).
 
 ### Plan updates ("Save to plan?")
 Changes made during a workout (weight, reps, added / removed sets, added exercises) are **not** automatically part of the plan. The user decides per exercise whether the next workout should use them, because a change can be a one-time test or real progress.
@@ -494,7 +505,7 @@ Simplification compared to plan.md: the watch never builds history entities. It 
 **Watch copy of plans:** since it is read-only and always replaced as a whole, it is stored as one serialized `PlanCatalog` JSON file (exercises + plans with items and sets) instead of Room tables (D9). The watch also needs all exercises (not only those in plans) so it can add exercises during a workout.
 
 ### Settings (DataStore, not entities)
-`weightStepDefaultG`, `defaultSets`, `defaultReps`, `restBetweenSetsSec`, `restBetweenExercisesSec`, `restEndVibration`, `askWeightIncrease`, `planUpdateMode` (`ASK` / `ALWAYS` / `NEVER`), `keepScreenOn`, `heartRateEnabled`, `language`. Values from plan.md §4. They only provide defaults for new exercises and plans; existing data keeps its own values. Exception: settings that must behave the same on both devices (`planUpdateMode`, the target, `askWeightIncrease`, `restEndVibration`, `heartRateEnabled`) are set on the phone and sent to the watch with the `PlanCatalog`.
+`weightStepDefaultG`, `defaultSets`, `defaultReps`, `restBetweenSetsSec`, `restBetweenExercisesSec`, `restEndVibration`, `askWeightIncrease`, `planUpdateMode` (`ASK` / `ALWAYS` / `NEVER`), `keepScreenOn`, `heartRateEnabled`, `language`, body data (`bodyWeightG`, `bodyHeightCm`, `bodyBirthYear`, `bodySex`; all optional). Values from plan.md §4. They only provide defaults for new exercises and plans; existing data keeps its own values. Exception: settings that must behave the same on both devices (`planUpdateMode`, the target, `askWeightIncrease`, `restEndVibration`, `heartRateEnabled`) are set on the phone and sent to the watch with the `PlanCatalog`.
 
 ### Backup / export JSON
 ```json
@@ -506,7 +517,7 @@ Simplification compared to plan.md: the watch never builds history entities. It 
   "sessions": [ { "id": "…", "planName": "Plan A", "exercises": [ { "exerciseId": "…", "sets": [ { "setNumber": 1, "target": { … }, "actual": { … } } ] } ] } ]
 }
 ```
-Nested (aggregates instead of tables), uses the `:shared` domain classes directly. Journal entries and settings are not part of the backup.
+Nested (aggregates instead of tables), uses the `:shared` domain classes directly. Journal entries and settings are not part of the backup, except the body data (`body`).
 
 ## 9. Decisions
 

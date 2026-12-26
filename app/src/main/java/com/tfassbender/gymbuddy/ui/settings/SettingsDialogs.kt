@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.domain.AppSettings
+import com.tfassbender.gymbuddy.domain.BodyField
 import com.tfassbender.gymbuddy.domain.PlanUpdateMode
 import com.tfassbender.gymbuddy.ui.common.NumberDialog
 import com.tfassbender.gymbuddy.ui.common.Stepper
@@ -57,6 +58,10 @@ internal fun SettingsDialogHost(
         SettingsDialog.PLAN_UPDATE -> PlanUpdateDialog(settings.planUpdateMode, onSelect = { mode ->
             save { it.copy(planUpdateMode = mode) }
         }, onDismiss = onClose)
+        SettingsDialog.BODY_WEIGHT -> BodyValueDialog(settings.body, BodyField.WEIGHT, { body -> save { it.copy(body = body) } }, onClose)
+        SettingsDialog.BODY_HEIGHT -> BodyValueDialog(settings.body, BodyField.HEIGHT, { body -> save { it.copy(body = body) } }, onClose)
+        SettingsDialog.BIRTH_YEAR -> BodyValueDialog(settings.body, BodyField.BIRTH_YEAR, { body -> save { it.copy(body = body) } }, onClose)
+        SettingsDialog.SEX -> SexDialog(settings.body.sex, onSelect = { sex -> save { it.copy(body = it.body.copy(sex = sex)) } }, onDismiss = onClose)
     }
 }
 

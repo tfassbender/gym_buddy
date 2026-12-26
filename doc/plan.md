@@ -53,6 +53,7 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 - 🟢 Session log stored separately from the plan (what was actually done).
 - 🟢 "Save to plan?": after each exercise with changes (weight, reps, sets), ask whether the plan should use them next time (yes / no). A setting can answer this automatically (always / never). Undecided exercises are shown at the end of the workout.
 - 🟢 Workout history.
+- 🟢 Estimated calories of a workout: active and at rest, with a graph per exercise. Needs the body weight in the settings; height, year of birth and sex are optional.
 - 🔵 Show last time's results next to today's targets.
 - 🔵 Workout summary: duration, total volume, personal records, average heart rate.
 - 🔵 Progress charts per exercise.

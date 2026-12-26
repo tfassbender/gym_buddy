@@ -32,7 +32,7 @@ import com.tfassbender.gymbuddy.ui.common.appViewModel
 import com.tfassbender.gymbuddy.ui.common.formatKg
 
 /** Which settings dialog is open. Saved as its name so it survives rotation. */
-internal enum class SettingsDialog { SETS_REPS, WEIGHT_STEP, REST_SETS, REST_EXERCISES, PLAN_UPDATE }
+internal enum class SettingsDialog { SETS_REPS, WEIGHT_STEP, REST_SETS, REST_EXERCISES, PLAN_UPDATE, BODY_WEIGHT, BODY_HEIGHT, BIRTH_YEAR, SEX }
 
 /** Settings screen (mockup phone-07). Backup and restore follow in milestone 6. */
 @Composable
@@ -51,6 +51,7 @@ fun SettingsScreen() {
         )
         WorkoutDefaults(current, onOpen = { openDialog = it }, onChange = viewModel::update)
         DuringWorkout(current, onOpen = { openDialog = it }, onChange = viewModel::update)
+        BodySection(current.body, onOpen = { openDialog = it })
         DataSection(viewModel)
         Text(
             stringResource(R.string.settings_language_hint),
@@ -146,7 +147,7 @@ private fun DuringWorkout(
 internal fun seconds(value: Int): String = stringResource(R.string.unit_seconds, value)
 
 @Composable
-private fun SettingRow(
+internal fun SettingRow(
     label: String,
     value: String,
     hint: String? = null,
@@ -186,4 +187,4 @@ private fun LabelWithHint(label: String, hint: String?, modifier: Modifier) {
 }
 
 @Composable
-private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+internal fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline)

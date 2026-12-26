@@ -21,9 +21,10 @@ import com.tfassbender.gymbuddy.sync.journal.JournalEntryEntity
         HeartRateSampleEntity::class,
         JournalEntryEntity::class,
     ],
-    version = 2,
+    version = 3,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // new table heart_rate_sample
+        AutoMigration(from = 2, to = 3), // calories: session.restingKcal, session.bodyWeightG, set_log.activeKcal
     ],
     exportSchema = true,
 )

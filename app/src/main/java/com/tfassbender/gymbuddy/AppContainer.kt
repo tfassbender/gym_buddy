@@ -32,8 +32,14 @@ class AppContainer(context: Context) {
     val planRepository: PlanRepository by lazy { PlanRepository(database.planDao()) }
     /** Phone <-> watch sync over the Wearable Data Layer. */
     val sync: JournalSync by lazy { DataLayerSync(context) }
-    val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database, ids, sync) }
-    val backupRepository: BackupRepository by lazy { BackupRepository(database) }
+    val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database, ids, sync, body = { settingsRepository.current().body }) }
+    val backupRepository: BackupRepository by lazy {
+        BackupRepository(
+            database,
+            readBody = { settingsRepository.current().body },
+            writeBody = { body -> settingsRepository.update { it.copy(body = body) } },
+        )
+    }
     /** For reading and writing backup files the user picked. */
     val contentResolver: ContentResolver = context.contentResolver
     val catalogPublisher: CatalogPublisher by lazy {

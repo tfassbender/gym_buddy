@@ -20,6 +20,8 @@ data class AppSettings(
     val askWeightIncrease: Boolean = Defaults.ASK_WEIGHT_INCREASE,
     val keepScreenOn: Boolean = Defaults.KEEP_SCREEN_ON,
     val heartRateEnabled: Boolean = Defaults.HEART_RATE_ENABLED,
+    /** For the calorie estimate, only used on the phone. */
+    val body: BodyData = BodyData(),
 ) {
     /** The value stored in a new plan: 0 means "switched off" (data-model.md §5). */
     val effectiveRestBetweenExercisesSec: Int

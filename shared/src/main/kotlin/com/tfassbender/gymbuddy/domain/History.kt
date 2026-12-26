@@ -16,6 +16,10 @@ data class Session(
     val endedAt: Long,
     val pausedDurationSec: Int = 0,
     val avgHeartRate: Int? = null,
+    /** The estimate of [com.tfassbender.gymbuddy.domain.workout.Calories]; null if the user's weight was unknown. */
+    val restingKcal: Double? = null,
+    /** The user's weight at that time, which the estimate is based on. */
+    val bodyWeightG: Int? = null,
     /** Measured by the watch, by time. Only loaded for the detail view and the backup, empty in lists. */
     val heartRateSamples: List<HeartRateSample> = emptyList(),
     val exercises: List<SessionExercise> = emptyList(),
@@ -44,4 +48,6 @@ data class SetLog(
     val actual: SetValues? = null,
     val completedAt: Long? = null,
     val heartRate: Int? = null,
+    /** Without the resting part ([Session.restingKcal]). Null if the set was not done or the weight was unknown. */
+    val activeKcal: Double? = null,
 )

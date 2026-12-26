@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.tfassbender.gymbuddy.data.db.GymBuddyDatabase
 import com.tfassbender.gymbuddy.data.db.toDomain
 import com.tfassbender.gymbuddy.data.db.toRows
+import com.tfassbender.gymbuddy.domain.BodyData
 import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.JournalEntryPayload
@@ -31,6 +32,8 @@ class WorkoutRepository(
     private val ids: IdGenerator,
     private val sync: JournalSync = NoSync,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** The user's current body data, for the calories of a finished workout. */
+    private val body: suspend () -> BodyData = { BodyData() },
 ) {
     private val journalDao = database.journalDao()
     private val sessionDao = database.sessionDao()
@@ -56,6 +59,9 @@ class WorkoutRepository(
 
     /** The state of an ended workout that is not stored yet, or null (stored already, or unknown). */
     suspend fun endedState(sessionId: String): WorkoutState? = journal.state(sessionId)?.takeIf { it.isEnded }
+
+    /** The session as [save] will store it, for the end screen. */
+    suspend fun preview(ended: WorkoutState): Session? = SessionBuilder.build(ended, body())
 
     /** Records the answers from the end screen, then stores the session and applies the accepted plan changes. */
     suspend fun save(sessionId: String, answers: Map<String, Boolean>): Session? {
@@ -116,10 +122,11 @@ class WorkoutRepository(
 
     /** Stores an ended workout (or drops a discarded one) and tells the watch. Does nothing while it runs. */
     private suspend fun storeEnded(sessionId: String): Session? {
+        val body = body()
         val stored = database.withTransaction {
             val state = WorkoutEngine.fold(journalDao.getBySession(sessionId).map { it.toDomain() })
             if (state == null || !state.isEnded) return@withTransaction null
-            val session = SessionBuilder.build(state)
+            val session = SessionBuilder.build(state, body)
             // A session that already exists was stored before (end pressed twice); only the journal is left over.
             if (session != null && sessionDao.getById(session.id) == null) {
                 sessionDao.insert(session.toRows())

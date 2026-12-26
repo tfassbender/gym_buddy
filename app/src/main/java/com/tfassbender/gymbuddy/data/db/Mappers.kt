@@ -52,7 +52,7 @@ fun Plan.toRows() = PlanRows(
 fun SessionWithExercises.toDomain(heartRate: List<HeartRateSampleEntity> = emptyList()) = Session(
     id = session.id, planId = session.planId, planName = session.planName, startedOn = session.startedOn,
     startedAt = session.startedAt, endedAt = session.endedAt, pausedDurationSec = session.pausedDurationSec,
-    avgHeartRate = session.avgHeartRate,
+    avgHeartRate = session.avgHeartRate, restingKcal = session.restingKcal, bodyWeightG = session.bodyWeightG,
     heartRateSamples = heartRate.map { HeartRateSample(it.time, it.bpm) },
     exercises = exercises.map { it.toDomain() }.sortedBy { it.position },
 )
@@ -63,7 +63,7 @@ private fun SessionExerciseWithSets.toDomain() = SessionExercise(
     sets = sets.map {
         SetLog(
             id = it.id, planItemSetId = it.planItemSetId, setNumber = it.setNumber, target = it.target.toDomain(),
-            actual = it.actual?.toDomain(), completedAt = it.completedAt, heartRate = it.heartRate,
+            actual = it.actual?.toDomain(), completedAt = it.completedAt, heartRate = it.heartRate, activeKcal = it.activeKcal,
         )
     }.sortedBy { it.setNumber },
 )
@@ -77,7 +77,7 @@ data class SessionRows(
 )
 
 fun Session.toRows() = SessionRows(
-    session = SessionEntity(id, planId, planName, startedOn, startedAt, endedAt, pausedDurationSec, avgHeartRate),
+    session = SessionEntity(id, planId, planName, startedOn, startedAt, endedAt, pausedDurationSec, avgHeartRate, restingKcal, bodyWeightG),
     exercises = exercises.map {
         SessionExerciseEntity(it.id, id, it.exerciseId, it.planItemId, it.position, it.skipped, it.settings, it.note)
     },
@@ -86,7 +86,7 @@ fun Session.toRows() = SessionRows(
             SetLogEntity(
                 id = it.id, sessionExerciseId = exercise.id, planItemSetId = it.planItemSetId, setNumber = it.setNumber,
                 target = SetValuesColumns.of(it.target), actual = it.actual?.let(SetValuesColumns::of),
-                completedAt = it.completedAt, heartRate = it.heartRate,
+                completedAt = it.completedAt, heartRate = it.heartRate, activeKcal = it.activeKcal,
             )
         }
     },
