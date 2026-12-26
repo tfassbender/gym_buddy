@@ -37,6 +37,7 @@ import com.tfassbender.gymbuddy.domain.PlanItemSet
 import com.tfassbender.gymbuddy.domain.SetField
 import com.tfassbender.gymbuddy.domain.editableFields
 import com.tfassbender.gymbuddy.ui.common.AddButton
+import com.tfassbender.gymbuddy.ui.common.DragHandle
 import com.tfassbender.gymbuddy.ui.common.SectionCard
 import com.tfassbender.gymbuddy.ui.common.Stepper
 import com.tfassbender.gymbuddy.ui.common.currentLocale
@@ -61,21 +62,24 @@ internal class PlanItemActions(
 /**
  * One exercise of a plan (mockup phone-02). Expanded: its sets with +/- buttons. Collapsed: one line
  * with all sets, so a whole plan fits on the screen. Tapping the header switches between the two.
+ * [number] is the place in the list, which changes during a drag; without [dragHandle] the card cannot be dragged.
  */
 @Composable
 internal fun PlanItemCard(
     item: PlanItem,
+    number: Int,
     exercise: Exercise?,
     expanded: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
+    dragHandle: Modifier?,
     actions: PlanItemActions,
 ) {
     val type = exercise?.type ?: ExerciseType.STRENGTH
     SectionCard(contentPadding = 12.dp) {
         Row(Modifier.clickable(onClick = actions.onToggleExpanded), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${item.position + 1}",
+                "$number",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -92,6 +96,7 @@ internal fun PlanItemCard(
                 contentDescription = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            dragHandle?.let { DragHandle(it) }
             ItemMenu(isFirst, isLast, actions)
         }
         ItemDetails(item)

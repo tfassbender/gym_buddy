@@ -44,6 +44,7 @@ import com.tfassbender.gymbuddy.domain.workout.Rest
 import com.tfassbender.gymbuddy.domain.workout.WorkoutExercise
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.ui.common.AddButton
+import com.tfassbender.gymbuddy.ui.common.DragHandle
 import com.tfassbender.gymbuddy.ui.common.SectionCard
 import com.tfassbender.gymbuddy.ui.common.currentLanguage
 import com.tfassbender.gymbuddy.ui.common.formatField
@@ -138,12 +139,9 @@ internal fun AllDoneCard(isEmpty: Boolean, onAddExercise: () -> Unit, onEnd: () 
     }
 }
 
-/** The following exercises; each can be moved or skipped if its machine is taken. */
+/** Title above the [UpNextRow]s, with the button to add an exercise. */
 @Composable
-internal fun UpNext(workout: WorkoutState, viewModel: WorkoutViewModel, onAddExercise: () -> Unit) {
-    val upcoming = workout.upcomingExercises
-    // Without a current exercise the card above already offers "+ Exercise".
-    if (workout.currentExercise == null) return
+internal fun UpNextHeader(onAddExercise: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.workout_up_next),
@@ -153,18 +151,17 @@ internal fun UpNext(workout: WorkoutState, viewModel: WorkoutViewModel, onAddExe
         )
         AddButton(stringResource(R.string.plan_add_exercise), onClick = onAddExercise)
     }
-    upcoming.forEachIndexed { index, exercise ->
-        UpNextRow(
-            exercise = exercise,
-            onDoNow = { viewModel.doNow(exercise.sessionExerciseId) },
-            onMoveDown = { viewModel.moveDown(exercise.sessionExerciseId) }.takeIf { index < upcoming.lastIndex },
-            onSkip = { viewModel.skipExercise(exercise.sessionExerciseId) },
-        )
-    }
 }
 
+/** One of the following exercises; it can be moved or skipped if its machine is taken. */
 @Composable
-private fun UpNextRow(exercise: WorkoutExercise, onDoNow: () -> Unit, onMoveDown: (() -> Unit)?, onSkip: () -> Unit) {
+internal fun UpNextRow(
+    exercise: WorkoutExercise,
+    dragHandle: Modifier?,
+    onDoNow: () -> Unit,
+    onMoveDown: (() -> Unit)?,
+    onSkip: () -> Unit,
+) {
     var menuOpen by remember { mutableStateOf(false) }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -175,6 +172,7 @@ private fun UpNextRow(exercise: WorkoutExercise, onDoNow: () -> Unit, onMoveDown
                 }
             }
             Text(exercise.summary(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            dragHandle?.let { DragHandle(it) }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))

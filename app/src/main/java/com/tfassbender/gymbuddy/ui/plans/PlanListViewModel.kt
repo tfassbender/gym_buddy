@@ -7,6 +7,7 @@ import com.tfassbender.gymbuddy.data.repo.WorkoutRepository
 import com.tfassbender.gymbuddy.data.settings.SettingsRepository
 import com.tfassbender.gymbuddy.domain.IdGenerator
 import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.domain.inOrderOf
 import com.tfassbender.gymbuddy.domain.newPlan
 import com.tfassbender.gymbuddy.domain.workout.WorkoutStarter
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
@@ -54,5 +55,11 @@ class PlanListViewModel(
         if (from < 0 || to !in current.indices) return
         val reordered = current.map { it.id }.toMutableList().apply { add(to, removeAt(from)) }
         viewModelScope.launch { plans.reorder(reordered) }
+    }
+
+    /** Puts the plans in the order of [planIds] (drag and drop). */
+    fun reorder(planIds: List<String>) {
+        val current = activePlans.value ?: return
+        viewModelScope.launch { plans.reorder(current.map { it.id }.inOrderOf(planIds) { it }) }
     }
 }

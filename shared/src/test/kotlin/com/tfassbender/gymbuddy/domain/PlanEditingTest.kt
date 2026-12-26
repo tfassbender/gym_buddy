@@ -72,6 +72,21 @@ class PlanEditingTest {
             assertEquals(listOf(third.id, second.id), removed.items.map { it.id })
             assertEquals(listOf(0, 1), removed.items.map { it.position })
         }
+
+        @Test
+        fun `ordering items ignores unknown ids and puts unlisted items last`() {
+            val ids = sequentialIds()
+            val plan = Plan(id = "p", name = "A", position = 0)
+                .addExercise(legPress, settings, ids)
+                .addExercise(plank, settings, ids)
+                .addExercise(legPress, settings, ids)
+            val (first, second, third) = plan.items
+
+            val ordered = plan.orderItems(listOf(third.id, "removed", first.id))
+
+            assertEquals(listOf(third.id, first.id, second.id), ordered.items.map { it.id })
+            assertEquals(listOf(0, 1, 2), ordered.items.map { it.position })
+        }
     }
 
     @Nested

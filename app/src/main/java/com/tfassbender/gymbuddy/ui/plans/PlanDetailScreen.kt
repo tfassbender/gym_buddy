@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.UnfoldLess
@@ -39,12 +40,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.domain.inOrderOf
 import com.tfassbender.gymbuddy.ui.common.AddButton
 import com.tfassbender.gymbuddy.ui.common.BackTopBar
+import com.tfassbender.gymbuddy.ui.common.DragItem
 import com.tfassbender.gymbuddy.ui.common.EmptyHint
 import com.tfassbender.gymbuddy.ui.common.SetValueDialog
 import com.tfassbender.gymbuddy.ui.common.SetValueEdit
 import com.tfassbender.gymbuddy.ui.common.appViewModel
+import com.tfassbender.gymbuddy.ui.common.rememberDragOrder
 
 /** Which dialog or sheet of the plan detail screen is open. */
 internal sealed interface PlanDialog {
@@ -71,6 +75,9 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
 
     LaunchedEffect(archived) { if (archived) onBack() }
     val current = plan ?: return
+    val listState = rememberLazyListState()
+    val dragOrder = rememberDragOrder(listState, current.items.map { it.id }, onDrop = viewModel::orderItems)
+    val shownItems = current.items.inOrderOf(dragOrder.ids) { it.id }
 
     Scaffold(
         // The bottom bar of AppRoot already keeps the content above the navigation bar.
@@ -89,6 +96,7 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -103,26 +111,30 @@ fun PlanDetailScreen(planId: String, onBack: () -> Unit, onCreateExercise: () ->
                 )
             }
             if (current.items.isEmpty()) item { EmptyHint(stringResource(R.string.plan_empty)) }
-            items(current.items, key = { it.id }) { item ->
-                PlanItemCard(
-                    item = item,
-                    exercise = exercisesById[item.exerciseId],
-                    expanded = item.id in expandedIds,
-                    isFirst = item.position == 0,
-                    isLast = item.position == current.items.lastIndex,
-                    actions = PlanItemActions(
-                        onAddSet = { viewModel.addSet(item.id) },
-                        onRemoveSet = { viewModel.removeLastSet(item.id) },
-                        onAdjust = { setId, field, steps -> viewModel.adjustSet(item.id, setId, field, steps) },
-                        onTypeValue = { setId, field -> typing = item.id to SetValueEdit(setId, field) },
-                        onToggleExpanded = {
-                            expandedIds = if (item.id in expandedIds) expandedIds - item.id else expandedIds + item.id
-                        },
-                        onEdit = { dialog = PlanDialog.EditItem(item.id) },
-                        onMove = { delta -> viewModel.moveItem(item.id, delta) },
-                        onRemove = { viewModel.removeItem(item.id) },
-                    ),
-                )
+            itemsIndexed(shownItems, key = { _, item -> item.id }) { index, item ->
+                DragItem(dragOrder, item.id) { handle ->
+                    PlanItemCard(
+                        item = item,
+                        number = index + 1,
+                        exercise = exercisesById[item.exerciseId],
+                        expanded = item.id in expandedIds,
+                        isFirst = index == 0,
+                        isLast = index == shownItems.lastIndex,
+                        dragHandle = handle.takeIf { shownItems.size > 1 },
+                        actions = PlanItemActions(
+                            onAddSet = { viewModel.addSet(item.id) },
+                            onRemoveSet = { viewModel.removeLastSet(item.id) },
+                            onAdjust = { setId, field, steps -> viewModel.adjustSet(item.id, setId, field, steps) },
+                            onTypeValue = { setId, field -> typing = item.id to SetValueEdit(setId, field) },
+                            onToggleExpanded = {
+                                expandedIds = if (item.id in expandedIds) expandedIds - item.id else expandedIds + item.id
+                            },
+                            onEdit = { dialog = PlanDialog.EditItem(item.id) },
+                            onMove = { delta -> viewModel.moveItem(item.id, delta) },
+                            onRemove = { viewModel.removeItem(item.id) },
+                        ),
+                    )
+                }
             }
         }
     }

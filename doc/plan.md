@@ -41,11 +41,13 @@ UI mockups: screenshots in [`doc/mockups/`](mockups/) (design canvas: https://cl
 - 🟢 Rest values per plan, with an optional override per exercise.
 - 🟢 Quick access to raise weight and change reps per set (+/- buttons). This must be one or two taps.
 - 🟢 Note per exercise (also used for cardio programs, e.g. "Hill, level 8").
+- 🟢 Reorder plans, and the exercises of a plan, by drag and drop on the phone (or with "Move up" / "Move down" in the menu).
 
 ### Workouts and history
 - 🟢 Start, pause and end a workout on the phone; track total duration. Works with or without the watch.
 - 🟢 Free workout: start without a plan and add exercises as you go.
 - 🟢 Add and remove sets, and add exercises, during a running workout.
+- 🟢 Change the order of the upcoming exercises by drag and drop on the phone.
 - 🟢 Workouts that were not ended are ended automatically after 3 hours without input.
 - 🟢 Live mirroring: a workout started on the phone appears on the watch (and the other way round); every action on one device shows up on the other while they are connected.
 - 🟢 Session log stored separately from the plan (what was actually done).

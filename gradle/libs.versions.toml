@@ -11,6 +11,7 @@ wearCompose = "1.7.2"
 wearOngoing = "1.1.1"
 healthServices = "1.1.0"
 concurrentFutures = "1.3.0"
+reorderable = "3.1.0"
 wear = "1.4.0"
 playServicesWearable = "20.0.1"
 room = "2.8.5"
@@ -38,6 +39,9 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+
+# Drag and drop in lists (phone)
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 
 # Compose for Wear OS
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wearCompose" }

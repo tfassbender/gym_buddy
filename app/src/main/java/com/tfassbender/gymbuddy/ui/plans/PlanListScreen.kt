@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -40,12 +41,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.domain.Plan
+import com.tfassbender.gymbuddy.domain.inOrderOf
 import com.tfassbender.gymbuddy.domain.workout.WorkoutState
 import com.tfassbender.gymbuddy.ui.common.AddButton
+import com.tfassbender.gymbuddy.ui.common.DragHandle
+import com.tfassbender.gymbuddy.ui.common.DragItem
 import com.tfassbender.gymbuddy.ui.common.EmptyHint
 import com.tfassbender.gymbuddy.ui.common.SectionHeader
 import com.tfassbender.gymbuddy.ui.common.TextInputDialog
 import com.tfassbender.gymbuddy.ui.common.appViewModel
+import com.tfassbender.gymbuddy.ui.common.rememberDragOrder
 
 /** The plan list (mockup phone-01). The "next up" card follows with workouts in milestone 3. */
 @Composable
@@ -54,10 +59,14 @@ fun PlanListScreen(onOpen: (String) -> Unit, onOpenWorkout: () -> Unit) {
     val plans by viewModel.activePlans.collectAsStateWithLifecycle()
     val running by viewModel.runningWorkout.collectAsStateWithLifecycle()
     var showCreate by rememberSaveable { mutableStateOf(false) }
-    val list = plans ?: return
+    val stored = plans ?: return
+    val listState = rememberLazyListState()
+    val dragOrder = rememberDragOrder(listState, stored.map { it.id }, onDrop = viewModel::reorder)
+    val list = stored.inOrderOf(dragOrder.ids) { it.id }
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
+        state = listState,
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -73,13 +82,16 @@ fun PlanListScreen(onOpen: (String) -> Unit, onOpenWorkout: () -> Unit) {
         }
         if (list.isEmpty()) item { EmptyHint(stringResource(R.string.plans_empty)) }
         itemsIndexed(list, key = { _, plan -> plan.id }) { index, plan ->
-            PlanCard(
-                plan = plan,
-                canMoveUp = index > 0,
-                canMoveDown = index < list.lastIndex,
-                onClick = { onOpen(plan.id) },
-                onMove = { delta -> viewModel.move(plan.id, delta) },
-            )
+            DragItem(dragOrder, plan.id) { handle ->
+                PlanCard(
+                    plan = plan,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < list.lastIndex,
+                    dragHandle = handle.takeIf { list.size > 1 },
+                    onClick = { onOpen(plan.id) },
+                    onMove = { delta -> viewModel.move(plan.id, delta) },
+                )
+            }
         }
         item {
             AddButton(stringResource(R.string.plans_new), onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth())
@@ -100,7 +112,14 @@ fun PlanListScreen(onOpen: (String) -> Unit, onOpenWorkout: () -> Unit) {
 }
 
 @Composable
-private fun PlanCard(plan: Plan, canMoveUp: Boolean, canMoveDown: Boolean, onClick: () -> Unit, onMove: (Int) -> Unit) {
+private fun PlanCard(
+    plan: Plan,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    dragHandle: Modifier?,
+    onClick: () -> Unit,
+    onMove: (Int) -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
@@ -117,6 +136,7 @@ private fun PlanCard(plan: Plan, canMoveUp: Boolean, canMoveDown: Boolean, onCli
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            dragHandle?.let { DragHandle(it) }
             MoveMenu(canMoveUp, canMoveDown, onMove)
         }
     }

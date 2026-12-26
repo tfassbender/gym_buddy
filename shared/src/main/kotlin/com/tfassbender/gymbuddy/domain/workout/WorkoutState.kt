@@ -1,5 +1,6 @@
 package com.tfassbender.gymbuddy.domain.workout
 
+import com.tfassbender.gymbuddy.domain.inOrderOf
 import com.tfassbender.gymbuddy.domain.Device
 import com.tfassbender.gymbuddy.domain.ExerciseSetting
 import com.tfassbender.gymbuddy.domain.ExerciseType
@@ -135,6 +136,14 @@ data class WorkoutState(
         val moved = upcoming.toMutableList().apply { add(index + 1, removeAt(index)) }
         return listOfNotNull(currentExercise?.sessionExerciseId) + moved
     }
+
+    /**
+     * New order with the upcoming exercises as in [sessionExerciseIds] (drag and drop); the current one stays first.
+     * Always lists all open exercises, because one that is left out would come before the current one.
+     */
+    fun orderUpcoming(sessionExerciseIds: List<String>): List<String> =
+        listOfNotNull(currentExercise?.sessionExerciseId) +
+            upcomingExercises.map { it.sessionExerciseId }.inOrderOf(sessionExerciseIds) { it }
 
     /** All sets are done or skipped (the user may still add more or end the workout). */
     val allDone: Boolean get() = exercises.isNotEmpty() && exercises.all { it.isFinished }

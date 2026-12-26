@@ -120,6 +120,12 @@ class WorkoutViewModel(
         record(JournalEntryPayload.ExercisesReordered(order))
     }
 
+    /** Puts the upcoming exercises in the order of [sessionExerciseIds] (drag and drop). */
+    fun reorderUpcoming(sessionExerciseIds: List<String>) {
+        val order = workout?.orderUpcoming(sessionExerciseIds) ?: return
+        record(JournalEntryPayload.ExercisesReordered(order))
+    }
+
     fun addExercise(exercise: Exercise) {
         val state = workout ?: return
         viewModelScope.launch {

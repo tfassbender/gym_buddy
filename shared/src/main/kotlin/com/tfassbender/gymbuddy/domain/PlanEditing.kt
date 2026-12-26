@@ -41,6 +41,9 @@ fun Plan.moveItem(itemId: String, delta: Int): Plan {
     return copy(items = reordered.renumberItems())
 }
 
+/** Puts the items in the order of [itemIds] (drag and drop). */
+fun Plan.orderItems(itemIds: List<String>): Plan = copy(items = items.inOrderOf(itemIds) { it.id }.renumberItems())
+
 fun Plan.updateItem(itemId: String, change: (PlanItem) -> PlanItem): Plan =
     copy(items = items.map { if (it.id == itemId) change(it) else it })
 

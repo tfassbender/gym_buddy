@@ -17,6 +17,7 @@ import com.tfassbender.gymbuddy.domain.addExercise
 import com.tfassbender.gymbuddy.domain.addSet
 import com.tfassbender.gymbuddy.domain.adjustSet
 import com.tfassbender.gymbuddy.domain.moveItem
+import com.tfassbender.gymbuddy.domain.orderItems
 import com.tfassbender.gymbuddy.domain.removeItem
 import com.tfassbender.gymbuddy.domain.removeSet
 import com.tfassbender.gymbuddy.domain.setTarget
@@ -78,6 +79,7 @@ class PlanDetailViewModel(
     fun addExercise(exercise: Exercise) = edit { it.addExercise(exercise, settings.value, ids) }
     fun removeItem(itemId: String) = edit { it.removeItem(itemId) }
     fun moveItem(itemId: String, delta: Int) = edit { it.moveItem(itemId, delta) }
+    fun orderItems(itemIds: List<String>) = edit { it.orderItems(itemIds) }
     fun replaceItem(item: PlanItem) = edit { plan -> plan.updateItem(item.id) { item } }
 
     fun addSet(itemId: String) = editItem(itemId) { item ->

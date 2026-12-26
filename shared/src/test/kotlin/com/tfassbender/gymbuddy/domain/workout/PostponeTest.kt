@@ -127,6 +127,25 @@ class PostponeTest {
     }
 
     @Test
+    fun `dragging changes the upcoming exercises, not the current one`() {
+        val before = workout("abcd", taken("a"))
+        val state = workout("abcd", taken("a"), ExercisesReordered(before.orderUpcoming(listOf("d", "a", "c"))))
+
+        assertEquals("b", state.current)
+        assertEquals("dac", state.upcoming)
+    }
+
+    @Test
+    fun `an outdated drag order keeps the current exercise and all upcoming ones`() {
+        // "b" became the current exercise during the drag, "d" was added.
+        val before = workout("abcd", *done("a"))
+        val state = workout("abcd", *done("a"), ExercisesReordered(before.orderUpcoming(listOf("c", "b"))))
+
+        assertEquals("b", state.current)
+        assertEquals("cd", state.upcoming)
+    }
+
+    @Test
     fun `save to plan is not asked while the exercise is only postponed`() {
         val heavier = SetCompleted("a1", Strength(22_500, 12))
 
