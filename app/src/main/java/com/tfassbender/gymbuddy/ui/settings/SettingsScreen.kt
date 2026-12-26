@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tfassbender.gymbuddy.BuildConfig
 import com.tfassbender.gymbuddy.R
 import com.tfassbender.gymbuddy.ui.common.AppSwitch
 import com.tfassbender.gymbuddy.domain.AppSettings
@@ -55,7 +56,13 @@ fun SettingsScreen() {
             stringResource(R.string.settings_language_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 16.dp),
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        Text(
+            stringResource(R.string.settings_about, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
     }
     openDialog?.let { dialog ->

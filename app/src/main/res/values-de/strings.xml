@@ -98,6 +98,7 @@
     <string name="settings_keep_screen_on">Bildschirm anlassen</string>
     <string name="settings_heart_rate">Herzfrequenz messen</string>
     <string name="settings_language_hint">Die Sprache folgt dem System (Deutsch / Englisch).</string>
+    <string name="settings_about">Version %1$s · Entwickelt von Tobias Faßbender</string>
 
     <!-- Workout -->
     <string name="notification_channel_workout">Laufendes Training</string>

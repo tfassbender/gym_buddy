@@ -102,6 +102,7 @@
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_heart_rate">Track heart rate</string>
     <string name="settings_language_hint">The language follows the system (German / English).</string>
+    <string name="settings_about">Version %1$s · Developed by Tobias Faßbender</string>
 
     <!-- Workout -->
     <string name="notification_channel_workout">Running workout</string>
